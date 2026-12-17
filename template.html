@@ -610,6 +610,42 @@ small { display: block; font-size: 12.5px; color: var(--ink-3); line-height: 1.5
   #step-dock, .deck-nav { gap:1px; }
   #step-dock .btn, .deck-nav .btn { padding-inline:2px; font-size:12px; }
 }
+/* 版本只决定播放顺序。原图继续承载标记和追问锚点。 */
+#fork-dialog { color:var(--ink); background:var(--sheet); border:1px solid var(--rule); border-radius:18px; padding:0; width:min(1040px,96vw); max-width:96vw; height:min(760px,92dvh); max-height:96dvh; }
+#fork-dialog::backdrop { background:rgb(18 25 43 / .36); }
+#fork-dialog[open] { display:grid; grid-template-rows:auto minmax(0,1fr) auto; grid-template-columns:minmax(0,1fr); overflow:hidden; }
+.fork-row { display:flex; align-items:center; justify-content:space-between; gap:10px; }
+#fork-dialog > .fork-row { padding:13px 20px; }
+#fork-dialog h2 { margin:0; font:650 19px/1.3 var(--f-display); }
+.fork-grid { display:grid; min-height:0; grid-template-columns:minmax(250px,34%) minmax(0,1fr); border-block:1px solid var(--rule); }
+.fork-options { overflow:auto; padding:16px 20px; }
+.fork-options label, .fork-options legend { display:block; color:var(--ink-2); font-size:13px; }
+.fork-options select, #fork-name { display:block; margin:5px 0 14px; font:inherit; color:var(--ink); padding:8px; width:100%; background:var(--sheet); border:1px solid var(--rule); border-radius:8px; text-overflow:ellipsis; }
+.fork-options fieldset { margin:0; border:0; padding:0; min-width:0; }
+#fork-items label { display:flex; gap:8px; align-items:baseline; padding:7px 0; color:var(--ink); cursor:pointer; overflow-wrap:anywhere; }
+#fork-items input { accent-color:var(--accent); flex:none; }
+.fork-reader { min-height:0; background:var(--paper); padding:14px; display:grid; grid-template-rows:auto minmax(0,1fr) auto; gap:12px; grid-template-columns:minmax(0,1fr); }
+#fork-preview { overflow:auto; background:var(--sheet); border:1px solid var(--rule); padding:16px; border-radius:12px; overflow-wrap:anywhere; }
+#fork-preview .st-bar, .fork-pane .st-bar { display:none; }
+#fork-preview .st-frame:not(.on), .fork-pane .st-frame:not(.on) { display:none; }
+#fork-save { flex:none; }
+#fork-status, #fork-count { color:var(--ink-2); font-size:13px; }
+.fork-tools { display:flex; align-items:center; flex-wrap:wrap; gap:8px; color:var(--accent); font-size:13px; }
+.fork-tools button, .card .fork-link, .thread-head .fork-link { color:var(--accent); }
+.fork-tools span { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.card .fork-link { margin:7px 0 2px; }
+.fork-pane { border-inline-start:3px solid var(--accent); padding:10px 14px; background:var(--paper); border-radius:8px; overflow-wrap:anywhere; }
+.fork-kicker { color:var(--accent); font-size:13px; font-weight:600; margin-bottom:10px; }
+.fork-pane .view-fig { background:var(--sheet); border-radius:8px; padding:10px; }
+.st.forked > :not(.st-bar) { display:none!important; }
+.st.forked .st-bar { grid-area:1 / 1; }
+.st-dot.has-version { box-shadow:0 0 0 2px var(--sheet),0 0 0 3px var(--accent); }
+@media (max-width:720px) {
+  .fork-grid { display:block; overflow:auto; }
+  .fork-options { padding:10px 14px; }
+  .fork-reader { height:55dvh; min-height:280px; }
+  #fork-dialog > .fork-row { padding:10px 14px; }
+}
 </style>
 
 <div class="app" id="app">
@@ -647,9 +683,31 @@ small { display: block; font-size: 12.5px; color: var(--ink-3); line-height: 1.5
     <div class="mapview" id="mapview" hidden><div class="map-head"><b>地图</b><button type="button" class="btn sm" id="map-close">关闭</button></div><div class="map-scroll" id="map-scroll"></div></div>
   </section>
 </div>
+<dialog id="fork-dialog" aria-labelledby="fork-title">
+  <header class="fork-row"><h2 id="fork-title">动画分支</h2><button class="btn" type="button" id="fork-cancel">取消</button></header>
+  <div class="fork-grid">
+    <section class="fork-options">
+      <label>目标动画<select id="fork-block"></select></label>
+      <label>替换哪一步<select id="fork-step"></select></label>
+      <label>该步骤的版本<select id="fork-version"></select></label>
+      <section id="fork-new">
+        <label>版本名称<input id="fork-name" maxlength="40" placeholder="用第一条追问命名"></label>
+        <fieldset><legend>选入版本的追问</legend><div id="fork-items"></div></fieldset>
+      </section>
+      <p id="fork-summary" class="hint"></p>
+    </section>
+    <section class="fork-reader">
+      <div class="fork-row"><strong>播放预览</strong><button class="btn sm" id="fork-compare" type="button">对照原版</button></div>
+      <div id="fork-preview" tabindex="0"></div>
+      <div class="fork-row"><button class="btn sm" id="fork-prev" type="button">上一步</button><output id="fork-count"></output><button class="btn sm" id="fork-next" type="button">下一步</button></div>
+    </section>
+  </div>
+  <footer class="fork-row"><span id="fork-status" role="status"></span><button type="button" class="btn primary" id="fork-save">保存并替换</button></footer>
+</dialog>
 <dialog id="deck" aria-labelledby="deck-question">
   <header class="deck-head">
     <span id="deck-question"></span>
+    <button type="button" class="btn" id="deck-versions" hidden>切换版本</button>
     <button type="button" class="btn" id="deck-fit" hidden>全图</button>
     <button type="button" class="btn" id="deck-close" title="退出演示 (Esc)">返回网页</button>
   </header>
@@ -1080,8 +1138,10 @@ small { display: block; font-size: 12.5px; color: var(--ink-3); line-height: 1.5
 
   // ---------- 给 Claude 的材料 ----------
   function qaGist(qa) {
+    const expanded = arr(qa.versions).filter(v => activeVersion(qa,v.block,v.step)===v && branchFrames(qa,v).length)
+      .map(v => '「'+(qa.blocks[v.block]?.title || '动画')+'」第 '+(v.step+1)+' 步选用「'+v.name+'」：'+v.answers.map(id => answerText(qaById(id))).join(' ').slice(0,300));
     const views = arr(qa.blocks).filter((b) => b.t === 'view').map((b) => (b.title ? '「' + b.title + '」' : KINDS[b.kind] || '') + (b.alt ? '：' + b.alt : ''));
-    return '问：' + qa.q + '\n答：' + answerText(qa).slice(0, 400) + (views.length ? '\n配的图：' + views.join('、') : '');
+    return '问：' + qa.q + '\n答：' + answerText(qa).slice(0, 400) + (views.length ? '\n配的图：' + views.join('、') : '') + (expanded.length ? '\n当前展开内容：'+expanded.join('；') : '');
   }
   // 一页是怎么一路长出来的：每一步是在哪条回答里选中了哪一段
   const chainTo = (t) => pathTo(t).map((x) => {
@@ -1354,7 +1414,7 @@ small { display: block; font-size: 12.5px; color: var(--ink-3); line-height: 1.5
     if (!an) return '<p class="hint">找不到这一页。<button type="button" class="linkish" data-go="">回到开头</button></p>';
     const src = qaById(an.qa);
     return '<section class="thread-head"' + tagAttr(t) + '><div class="q-quote">' + esc(an.text) + '</div><p class="hint">' + (src ? '出自「' + esc(short(src.q, 40)) + '」的回答 · ' : '') +
-      '<button type="button" class="linkish" data-back="' + esc(t) + '">回到原文</button>' + (headOf(t) ? ' · ' + cpickHTML(t, 'cpick') + delHTML(t, ' · ') : '') + '</p></section>';
+      '<button type="button" class="linkish" data-back="' + esc(t) + '">回到原文</button> ' + branchLink(t,src) + (headOf(t) ? ' · ' + cpickHTML(t, 'cpick') + delHTML(t, ' · ') : '') + '</p></section>';
   }
   // 删掉一条备注的按钮。正在回答的那条不给删
   const delHTML = (t, sep) => (S.pending && notePages(t).includes(S.pending.t) ? '' : (sep || '') + '<button type="button" class="cdel' + (delArm === t ? ' arm' : '') + '" data-del="' + esc(t) + '">' + delLabel(t) + '</button>');
@@ -1370,7 +1430,7 @@ small { display: block; font-size: 12.5px; color: var(--ink-3); line-height: 1.5
     const btns = (count > 1 ? '<span>' + count + ' 条问答</span>' : '<span></span>') +
       (draft && !pend ? '<button type="button" class="linkish" data-cancel>取消</button>' : qs.length ? '<span class="card-acts">' + cpickHTML(n.t, 'cpick') + delHTML(n.t) + '</span>' : '');
     return '<div class="card' + (S.active === n.t ? ' on' : '') + '" data-t="' + esc(n.t) + '" data-qa="' + esc(n.anchor.qa) + '"' + tagAttr(n.t) + (qs.length ? ' title="点一下展开成整页"' : '') + '>' +
-      '<div class="card-quote">' + esc(n.anchor.text) + '</div>' +
+      '<div class="card-quote">' + esc(n.anchor.text) + '</div>' + branchLink(n.t,qaById(n.anchor.qa)) +
       (body ? '<div class="card-body">' + body + '</div>' : '') +
       '<div class="card-foot"><textarea class="card-input" rows="1" data-t="' + esc(n.t) + '" placeholder="' + (count ? '追问…' : '想问这段什么？') + '">' + esc(S.inputs[n.t] || '') + '</textarea>' +
       '<div class="card-btns">' + btns + '</div></div></div>';
@@ -1420,7 +1480,7 @@ small { display: block; font-size: 12.5px; color: var(--ink-3); line-height: 1.5
     fixDrawings($('stream'));
     linkTimes($('stream'));
     applySteps($('stream'));
-    for (const qa of qs) { applyMarks(qa); applyAnchors(qa); }
+    for (const qa of qs) { applyMarks(qa); applyAnchors(qa); installVersions(qa); }
     document.querySelectorAll('.card-input').forEach((el) => { if (el.value) fit(el, 120); });
     if (focused) { const el = document.querySelector('.card-input[data-t="' + CSS.escape(focused) + '"]'); if (el) el.focus({ preventScroll: true }); }
     ro.disconnect();
@@ -1467,7 +1527,8 @@ small { display: block; font-size: 12.5px; color: var(--ink-3); line-height: 1.5
     // 宽窗口里问答区是放大的（见 --z）：量出来的位置是放大后的，卡片的 top 要按没放大的写
     const z = rail.currentCSSZoom || 1;
     const items = cards.map((c) => {
-      const a = main.querySelector('.cm[data-t="' + CSS.escape(c.dataset.t) + '"]') || main.querySelector('.qa[data-qa="' + CSS.escape(c.dataset.qa) + '"]');
+      const mark = main.querySelector('.cm[data-t="' + CSS.escape(c.dataset.t) + '"]');
+      const a = mark?.closest('.st.forked')?.nextElementSibling || mark || main.querySelector('.qa[data-qa="' + CSS.escape(c.dataset.qa) + '"]');
       return { c, want: a ? (a.getBoundingClientRect().top - base) / z - 8 : 0, h: c.offsetHeight };
     }).sort((x, y) => x.want - y.want);
     const pos = items.map((x) => x.want);
@@ -1854,6 +1915,7 @@ small { display: block; font-size: 12.5px; color: var(--ink-3); line-height: 1.5
     const r = document.createRange();
     r.setStart(root, 0);
     r.setEnd(node, off);
+    if (root.querySelector('[data-vl-extra]')) return baseText(r.cloneContents()).length;
     return r.toString().length;
   }
   function locate(full, m) {
@@ -1915,7 +1977,13 @@ small { display: block; font-size: 12.5px; color: var(--ink-3); line-height: 1.5
     if (!root || root !== at(r.endContainer)) return null;
     const qa = qaById(root.closest('.qa').dataset.qa);
     if (!sel.toString().trim() || !qa) return null;
-    return { qa, in: root.classList.contains('q') ? 'q' : 'a', start: textOffset(root, r.startContainer, r.startOffset), end: textOffset(root, r.endContainer, r.endOffset), full: root.textContent, rect: r.getBoundingClientRect() };
+    const parent = r.startContainer.nodeType===1 ? r.startContainer : r.startContainer.parentElement;
+    if (parent.closest('[data-vl-extra]')) return null;
+    const anim = parent.closest('.v-steps');
+    const item = parent.closest('[data-step],[data-say]');
+    const sourceStep = parseInt(item?.dataset.say || item?.dataset.step,10)-1;
+    const target = anim ? {block:+anim.dataset.block,step:Number.isInteger(sourceStep) ? sourceStep : stepOfFallback(anim)} : {};
+    return { qa, target, in: root.classList.contains('q') ? 'q' : 'a', start: textOffset(root, r.startContainer, r.startOffset), end: textOffset(root, r.endContainer, r.endOffset), full: baseText(root), rect: r.getBoundingClientRect() };
   }
   function showBar(info, rect) {
     SB = info;
@@ -1947,7 +2015,7 @@ small { display: block; font-size: 12.5px; color: var(--ink-3); line-height: 1.5
     const [a, b] = trimRange(info.full, info.start, info.end);
     if (b <= a) return;
     if (S.draft && S.pending && S.pending.t === S.draft.t) { toast('上一个问题还在回答，等它答完。'); return; }
-    S.draft = { t: newId(), anchor: { qa: info.qa.id, start: a, end: b, text: info.full.slice(a, b) } };
+    S.draft = { t: newId(), anchor: { ...info.target, qa: info.qa.id, start: a, end: b, text: info.full.slice(a, b) } };
     S.active = S.draft.t;
     renderStream();
     const el = document.querySelector('.card-input[data-t="' + CSS.escape(S.draft.t) + '"]');
@@ -2051,6 +2119,241 @@ small { display: block; font-size: 12.5px; color: var(--ink-3); line-height: 1.5
     }
   }
   // 画进页面以后：翻回记着的那一页；一张图分几页亮的，第一页也要先把后面的东西藏起来
+  // 版本引用已经保存的回答。原始图和步骤编号始终不变。
+  const forkEl = name => $('fork-' + name);
+  const forkDialog = forkEl('dialog');
+  const forkCursors = new Map();
+  let editor = null;
+  const stepList = b => {
+    const ss = arr(b?.steps), layer = str(b?.svg) || !ss.some(s => s && str(s.svg));
+    return ss.filter(s => s && (layer ? str(s.md) || str(s.say) : str(s.svg))).slice(0,16);
+  };
+  const isAnimation = b => b?.t === 'view' && b.kind === 'steps' && stepList(b).length;
+  const versionList = (qa,i,k) => arr(qa?.versions).filter(v => v && v.block === i && v.step === k);
+  function branchFrames(qa,v) {
+    if (!v || !v.thread || anchorOf(v.thread)?.qa !== qa.id) return [];
+    const answers = arr(v.answers).map(qaById);
+    if (!answers.length || answers.some(q => !q || q.thread !== v.thread)) return [];
+    const frames = [];
+    for (const q of answers) for (const b of arr(q.blocks)) {
+      if (b.t !== 'text' && b.t !== 'view') continue;
+      if (b.t === 'text' ? !str(b.md) : !Object.hasOwn(RENDER,b.kind)) continue;
+      const size = isAnimation(b) || 1;
+      for (let at=0;at<size;at++) frames.push({q,b,at,v,k:v.step});
+    }
+    return frames;
+  }
+  function activeVersion(qa,i,k) {
+    return versionList(qa,i,k).find(v => v.id === qa.picks?.[i+':'+k]);
+  }
+  function routeFor(qa,i) {
+    return stepList(qa.blocks[i]).flatMap((_,k) => {
+      const frames = branchFrames(qa,activeVersion(qa,i,k));
+      return frames.length ? frames : [{k}];
+    });
+  }
+  function branchLink(t,qa) {
+    if (!qa || !arr(qa.blocks).some(isAnimation) || !pageQAs(t).length) return '';
+    return '<button type="button" class="btn sm fork-link" data-merge="'+esc(t)+'">合入动画</button>';
+  }
+  function renderForkFrame(root,frame) {
+    root.innerHTML = (frame.q ? '<div class="fork-kicker">'+esc(frame.q.q)+'</div>' : '') + blockHTML(frame.b);
+    fixDrawings(root);
+    const anim = root.querySelector('.st');
+    if (anim) setStep(anim,frame.at,true);
+    root.scrollTop = 0;
+  }
+  const cursorOf = st => st.route ? st.cursor : stepOf(st);
+  const countOf = st => st.route?.length ?? st.querySelectorAll('.st-frame').length;
+  function playPosition(st,pos,quiet=false) {
+    if (!st.route) return setStep(st,pos,quiet);
+    const index = Math.min(st.route.length-1,Math.max(0,pos));
+    const frame = st.route[index], fig = st.closest('figure');
+    st.cursor = index;
+    forkCursors.set(st.dataset.key,index);
+    setStep(st,frame.k,true);
+    fig.querySelector(':scope > .fork-pane')?.remove();
+    st.classList.toggle('forked',!!frame.v);
+    const tools = fig.querySelector('.fork-tools');
+    tools.querySelector('span').textContent = '原第 '+(frame.k+1)+' 步 · '+(frame.v ? frame.v.name : '原版');
+    tools.querySelector('[data-restore]').hidden = !frame.v;
+    if (frame.v) {
+      const pane = document.createElement('div');
+      pane.className = 'fork-pane';
+      pane.dataset.vlExtra = '';
+      st.after(pane);
+      renderForkFrame(pane,frame);
+    }
+    if (!quiet) { layoutRail(); centerReading(st); }
+  }
+  function installVersions(qa) {
+    if (!arr(qa.versions).length) return;
+    const root = answerOf(qa);
+    if (!root) return;
+    for (const st of root.querySelectorAll(':scope > .view-fig > .st')) {
+      const fig = st.closest('figure'), i = +fig.dataset.block;
+      if (!isAnimation(qa.blocks[i]) || !qa.versions.some(v => v.block === i)) continue;
+      st.route = routeFor(qa,i);
+      const tools = document.createElement('div');
+      tools.className = 'fork-tools';
+      tools.dataset.vlExtra = '';
+      tools.innerHTML = '<span></span><button type="button" class="btn sm" data-versions>切换版本</button><button type="button" class="linkish" data-restore>恢复原版</button>';
+      st.before(tools);
+      st.querySelectorAll('.st-dot').forEach((d,k) => d.classList.toggle('has-version',st.route.some(f => f.k===k && f.v)));
+      const k = stepOf(st), saved = forkCursors.get(st.dataset.key);
+      playPosition(st,st.route[saved]?.k === k ? saved : st.route.findIndex(f => f.k===k),true);
+    }
+  }
+  function forkTarget(qa,t,fig) {
+    const anchor = t ? anchorOf(t) : null;
+    const selected = answerOf(qa)?.querySelector('.cm[data-t="'+CSS.escape(t)+'"]');
+    const source = fig || selected?.closest('.v-steps');
+    const i = source ? +source.dataset.block : anchor?.block;
+    const block = isAnimation(qa.blocks[i]) ? i : qa.blocks.findIndex(isAnimation);
+    const bound = selected?.closest('[data-say],[data-step]');
+    const n = parseInt(bound?.dataset.say || bound?.dataset.step,10)-1;
+    const k = fig ? stepOf(fig.querySelector('.st')) :
+      Number.isInteger(anchor?.step) ? anchor.step : Number.isInteger(n) ? n : stepOfFallback(source);
+    return {block,step:Math.max(0,Math.min(k,stepList(qa.blocks[block]).length-1))};
+  }
+  const stepOfFallback = fig => fig?.querySelector('.st') ? stepOf(fig.querySelector('.st')) : 0;
+  const optionHTML = (value,label,saved=false) => '<option value="'+esc(value)+'"'+(saved?' data-saved':'')+'>'+esc(label)+'</option>';
+  function openFork(qa,t,fig) {
+    if (!qa || !qa.blocks.some(isAnimation)) return;
+    const target = forkTarget(qa,t,fig);
+    editor = {qa,t,checking:false,pos:0};
+    forkEl('block').innerHTML = qa.blocks.map((b,i) => isAnimation(b) ? optionHTML(i,b.title || '动画 '+(i+1)) : '').join('');
+    forkEl('block').value = target.block;
+    forkEl('name').value = '';
+    forkEl('items').innerHTML = pageQAs(t).filter(q => q.thread).map(q =>
+      '<label><input type="checkbox" checked value="'+esc(q.id)+'"><span>'+esc(q.q)+'</span></label>').join('');
+    chooseBlock(target.step);
+    forkDialog.showModal();
+    previewFork();
+  }
+  function chooseBlock(k) {
+    const b = editor.qa.blocks[+forkEl('block').value];
+    forkEl('step').innerHTML = stepList(b).map((s,i) => optionHTML(i,'第 '+(i+1)+' 步  '+(versionList(editor.qa,+forkEl('block').value,i).length?'[有版本] ':'')+short(s.say || s.md || '',45))).join('');
+    forkEl('step').value = k;
+    chooseStep();
+  }
+  function chooseStep() {
+    const {qa,t} = editor, i = +forkEl('block').value, k = +forkEl('step').value;
+    const pick = activeVersion(qa,i,k), versions = versionList(qa,i,k);
+    const current = branchFrames(qa,pick).length ? pick : null;
+    forkEl('version').innerHTML = (t ? optionHTML('new','＋ 新建展开版') : '') +
+      optionHTML('original','原版'+(!current?' · 当前':'')) +
+      versions.map((v,j) => optionHTML(v.id,'V'+(j+1)+' · '+v.name+(current===v?' · 当前':''),true)).join('');
+    forkEl('version').value = t ? 'new' : current?.id || 'original';
+    resetPreview();
+  }
+  function draftVersion() {
+    const {qa,t} = editor, block = +forkEl('block').value, step = +forkEl('step').value;
+    const id = forkEl('version').value;
+    if (id !== 'new') return versionList(qa,block,step).find(v => v.id===id);
+    const answers = [...forkEl('items').querySelectorAll('input:checked')].map(el => el.value);
+    return {thread:t,block,step,answers,name:forkEl('name').value.trim() || short(qaById(answers[0])?.q || '展开版',28)};
+  }
+  function resetPreview() { editor.pos=0; editor.checking=false; previewFork(); }
+  function previewFork() {
+    const {qa,checking} = editor, i=+forkEl('block').value, k=+forkEl('step').value;
+    const id=forkEl('version').value, v=draftVersion();
+    const original = {b:qa.blocks[i],at:k};
+    const frames = v ? branchFrames(qa,v) : [original];
+    const pages = checking ? [original] : frames;
+    const pos = editor.pos=Math.max(0,Math.min(editor.pos,pages.length-1));
+    forkEl('new').hidden = id !== 'new';
+    forkEl('compare').hidden = !v;
+    forkEl('compare').textContent = checking ? '看展开版' : '对照原版';
+    forkEl('summary').textContent = v ? v.answers.length+' 条追问 · '+frames.length+' 个画面' : '保留所有已存版本。';
+    const preview = forkEl('preview');
+    if (pages[pos]) {
+      renderForkFrame(preview,pages[pos]);
+      const anim = preview.querySelector('.st'), r = anim && stepRegion(anim);
+      if (r) preview.scrollTop += (r.top+r.bottom)/2 - preview.getBoundingClientRect().top - preview.clientHeight/2;
+    } else preview.textContent = id==='new' ? '请选择至少一条含文字或图解的追问。' : '来源已删除，此版本无法播放。';
+    forkEl('prev').disabled = !pos;
+    forkEl('next').disabled = pos>=pages.length-1;
+    forkEl('count').textContent = checking ? '原版 · 第 '+(k+1)+' 步' : pages.length ? (pos+1)+' / '+pages.length : '—';
+    forkEl('status').textContent = '第 '+(k+1)+' 步'+(v ? ' → '+frames.length+' 个画面' : ' · 原始画面');
+    forkEl('save').disabled = !frames.length || checking || (id!=='new' && (activeVersion(qa,i,k)?.id || 'original')===id);
+    forkEl('save').textContent = id==='new' ? '保存并替换' : v ? '切换到此版' : '恢复原版';
+  }
+  forkEl('block').onchange = () => chooseBlock(0);
+  forkEl('step').onchange = chooseStep;
+  forkEl('version').onchange = resetPreview;
+  forkEl('items').onchange = resetPreview;
+  forkEl('compare').onclick = () => { editor.checking=!editor.checking; editor.pos=0; previewFork(); };
+  forkEl('prev').onclick = () => { editor.pos--; previewFork(); };
+  forkEl('next').onclick = () => { editor.pos++; previewFork(); };
+  let savingVersion = false;
+  async function saveVersion(qa,i,k,v) {
+    if (savingVersion) return;
+    const warn = msg => { if (forkDialog.open) forkEl('status').textContent=msg; else toast(msg); };
+    if (S.pending) return warn('请等当前回答完成再切换。');
+    if (v && !branchFrames(qa,v).length) return warn('来源已变化，请重新选择。');
+    savingVersion=true;
+    forkEl('save').disabled=true;
+    const changed=clean(qa);
+    changed.picks ||= {};
+    if (v && !v.id) {
+      v={...v,id:newId(),at:now()};
+      (changed.versions ||= []).push(v);
+    }
+    if (v) changed.picks[i+':'+k]=v.id;
+    else delete changed.picks[i+':'+k];
+    try {
+      if (S.db) {
+        const r=await fetch('api/doc?path='+encodeURIComponent('qa/'+qa.id),{cache:'no-store'});
+        if (!r.ok || JSON.stringify((await r.json()).data)!==JSON.stringify(qa)) {
+          warn('原回答已有更新，请关闭后重新打开。'); return;
+        }
+        await S.db.doc('qa/'+qa.id).set(changed);
+      } else if (!window.__VL_DATA) { warn('尚未连接，未保存。'); return; }
+      const current=qaById(qa.id);
+      if (!current) return;
+      current.versions=changed.versions;
+      current.picks=changed.picks;
+      const key=qa.id+':'+i;
+      S.stepAt[key]=k;
+      forkCursors.delete(key);
+      const presenting = deck.open;
+      if (forkDialog.open) forkDialog.close();
+      if (presenting) exitDeck();
+      if (pageOf(qa)!==S.page) navigate(pageOf(qa),{qa:qa.id});
+      else renderStream();
+      const st=answerOf(qa)?.querySelector(':scope > [data-block="'+i+'"] > .st');
+      if (st) centerReading(st);
+      if (presenting && st) openDeck(st.closest('figure'));
+      else toast(v ? '第 '+(k+1)+' 步已切换到「'+v.name+'」' : '已恢复原版，展开版仍可切回。');
+    } catch { warn('版本未保存，请检查本机服务后重试。'); }
+    finally { savingVersion=false; forkEl('save').disabled=false; }
+  }
+  forkEl('save').onclick = () => saveVersion(editor.qa,+forkEl('block').value,+forkEl('step').value,draftVersion());
+  forkDialog.addEventListener('cancel',e => { if (savingVersion) e.preventDefault(); });
+  forkEl('cancel').onclick = () => { if (!savingVersion) forkDialog.close(); };
+  function versionClick(x) {
+    const merge=x.closest('[data-merge]');
+    if (merge) {
+      const t=merge.dataset.merge;
+      openFork(qaById(anchorOf(t)?.qa),t,null);
+      return true;
+    }
+    const action=x.closest('[data-versions],[data-restore]');
+    if (!action) return false;
+    const fig=action.closest('figure'), qa=qaById(fig.closest('.qa').dataset.qa);
+    if (action.hasAttribute('data-restore')) saveVersion(qa,+fig.dataset.block,stepOf(fig.querySelector('.st')),null);
+    else openFork(qa,null,fig);
+    return true;
+  }
+  // 只计算原回答的文字偏移，版本控件和临时展开内容不改变既有锚点。
+  function baseText(root) {
+    if (!root.querySelector('[data-vl-extra]')) return root.textContent;
+    const copy=root.cloneNode(true);
+    copy.querySelectorAll('[data-vl-extra]').forEach(el => el.remove());
+    return copy.textContent;
+  }
+
   function applySteps(root) {
     root.querySelectorAll('.st').forEach((st) => {
       const k = st.dataset.key ? S.stepAt[st.dataset.key] : 0;
@@ -2086,6 +2389,10 @@ small { display: block; font-size: 12.5px; color: var(--ink-3); line-height: 1.5
   const scroller = $('stream-scroll'), dock = $('step-dock'), deck = $('deck'), stage = $('deck-body');
   let activeStep = null, slides = [], slideIndex = 0, fullDrawing = false;
   function stepRegion(st) {
+    if (st.classList.contains('forked')) {
+      const pane = st.nextElementSibling, anim=pane?.querySelector('.st');
+      return (anim && stepRegion(anim)) || pane?.getBoundingClientRect();
+    }
     const n = stepOf(st) + 1;
     const rects = [...st.querySelectorAll('.st-pic [data-step], .st-pic [data-say]')]
       .filter(el => (parseInt(el.dataset.step,10) === n || +el.dataset.say === n) && !el.closest('.st-off'))
@@ -2127,7 +2434,7 @@ small { display: block; font-size: 12.5px; color: var(--ink-3); line-height: 1.5
       dock.setAttribute('aria-label','切换图解');
       return;
     }
-    const i = stepOf(activeStep), total = activeStep.querySelectorAll('.st-frame').length;
+    const i = cursorOf(activeStep), total = countOf(activeStep);
     $('step-prev').disabled = i <= 0;
     $('step-next').disabled = i >= total - 1;
     const count = (i+1) + ' / ' + total + ' 步';
@@ -2150,7 +2457,7 @@ small { display: block; font-size: 12.5px; color: var(--ink-3); line-height: 1.5
     syncDock();
   }
   function webStep(dir) {
-    if (activeStep) setStep(activeStep, stepOf(activeStep) + dir);
+    if (activeStep) playPosition(activeStep,cursorOf(activeStep)+dir);
   }
   $('step-prev').onclick = () => webStep(-1);
   $('step-next').onclick = () => webStep(1);
@@ -2161,7 +2468,7 @@ small { display: block; font-size: 12.5px; color: var(--ink-3); line-height: 1.5
     const fig = webFigures()[+$(id).dataset.target];
     if (!fig) return;
     const st = fig.querySelector('.st');
-    if (st) setStep(st,0,true);
+    if (st) playPosition(st,0,true);
     centerReading(st || fig);
   };
 
@@ -2169,9 +2476,9 @@ small { display: block; font-size: 12.5px; color: var(--ink-3); line-height: 1.5
   function slideSource(s) {
     return $('qa-' + s.id)?.querySelector('[data-block="' + s.i + '"]');
   }
-  function openDeck() {
+  function openDeck(target) {
     syncDock();
-    const anchor = nearest(document.querySelectorAll('#main .qa .a > [data-block]'), false);
+    const anchor = target instanceof Element ? target : nearest(document.querySelectorAll('#main .qa .a > [data-block]'), false);
     slides = [];
     slideIndex = 0;
     for (const el of document.querySelectorAll('#main .qa[data-qa]')) {
@@ -2182,9 +2489,13 @@ small { display: block; font-size: 12.5px; color: var(--ink-3); line-height: 1.5
         const i = +src.dataset.block, b = blocks[i];
         if (!b) continue;
         const st = src.querySelector('.st');
-        const total = st ? st.querySelectorAll('.st-frame').length : 1;
-        if (src === anchor) slideIndex = slides.length + (st ? Math.max(0,stepOf(st)) : 0);
-        for (let k=0;k<total;k++) slides.push({id:qa.id, question:qa.q, i, b, k, total});
+        const total = st ? countOf(st) : 1;
+        if (src === anchor) slideIndex = slides.length + (st ? Math.max(0,cursorOf(st)) : 0);
+        for (let k=0;k<total;k++) {
+          const frame = st?.route?.[k];
+          slides.push({id:qa.id,question:frame?.q ? '展开 · '+frame.q.q : qa.q,i,b,k,total,
+            content:frame?.b || b,at:frame?.at ?? frame?.k ?? k});
+        }
       }
     }
     if (!slides.length) return;
@@ -2232,23 +2543,24 @@ small { display: block; font-size: 12.5px; color: var(--ink-3); line-height: 1.5
     $('deck-question').textContent = s.question;
     $('deck-question').title = s.question;
     if (!reuse) {
-      stage.innerHTML = keyedBlockHTML(s.b,s.id + ':' + s.i);
+      stage.innerHTML = s.content === s.b ? keyedBlockHTML(s.b,s.id+':'+s.i) : blockHTML(s.content);
       fixDrawings(stage);
       stage.querySelectorAll('[data-zoom]').forEach(el => el.removeAttribute('data-zoom'));
     }
     const st = stage.querySelector('.st');
     if (st) {
-      setStep(st,s.k,true);
+      setStep(st,s.at,true);
       if (st.classList.contains('says')) {
         const caption = stage.querySelector('.deck-say') || document.createElement('p');
-        caption.className = 'deck-say' + (st.querySelector('[data-say="' + (s.k+1) + '"]') ? ' in-picture' : '');
-        caption.textContent = arr(s.b.steps).filter(x => x && str(x.say))[s.k]?.say || '';
+        caption.className = 'deck-say' + (st.querySelector('[data-say="' + (s.at+1) + '"]') ? ' in-picture' : '');
+        caption.textContent = arr(s.content.steps).filter(x => x && str(x.say))[s.at]?.say || '';
         caption.scrollTop = 0;
         st.parentNode.append(caption);
       }
-      const source = slideSource(s)?.querySelector('.st');
-      if (source) setStep(source,s.k,true);
     }
+    const source = slideSource(s)?.querySelector('.st');
+    if (source) playPosition(source,s.k,true);
+    $('deck-versions').hidden = !source?.route;
     stage.scrollTop = 0;
     $('deck-prev').disabled = slideIndex === 0;
     $('deck-next').disabled = slideIndex === slides.length-1;
@@ -2262,7 +2574,7 @@ small { display: block; font-size: 12.5px; color: var(--ink-3); line-height: 1.5
     const prev = slides[slideIndex], next = slides[slideIndex + by];
     if (!next) return;
     slideIndex += by;
-    drawSlide(prev.b === next.b);
+    drawSlide(prev.content === next.content);
   }
   function exitDeck() {
     if (!deck.open) return;
@@ -2277,6 +2589,10 @@ small { display: block; font-size: 12.5px; color: var(--ink-3); line-height: 1.5
   $('deck-close').onclick = exitDeck;
   $('deck-prev').onclick = () => moveSlide(-1);
   $('deck-next').onclick = () => moveSlide(1);
+  $('deck-versions').onclick = () => {
+    const slide=slides[slideIndex];
+    openFork(qaById(slide.id),null,slideSource(slide));
+  };
   $('deck-fit').onclick = () => { fullDrawing = !fullDrawing; fitSlide(); };
   deck.addEventListener('cancel', e => { e.preventDefault(); exitDeck(); });
   deck.addEventListener('keydown', e => {
@@ -2393,6 +2709,7 @@ small { display: block; font-size: 12.5px; color: var(--ink-3); line-height: 1.5
   // ---------- 点击和输入 ----------
   document.addEventListener('click', (e) => {
     const x = e.target;
+    if (versionClick(x)) return;
     // 删除备注：第一下变成「确定删除」，再点一下才删；点到别处就恢复
     const del = x.closest('[data-del]');
     if (del) { if (del.dataset.del === delArm) deleteNote(del.dataset.del); else armDelete(del.dataset.del); return; }
@@ -2401,7 +2718,12 @@ small { display: block; font-size: 12.5px; color: var(--ink-3); line-height: 1.5
     const ts = x.closest('.ts');
     if (ts && window.getSelection().isCollapsed) { e.preventDefault(); openVideo(+ts.dataset.ts); return; }
     const sm = x.closest('[data-stmove], [data-stgo]');
-    if (sm) { const st = sm.closest('.st'); setStep(st, sm.dataset.stgo != null ? +sm.dataset.stgo : stepOf(st) + +sm.dataset.stmove); return; }
+    if (sm) {
+      const st=sm.closest('.st');
+      const to=sm.dataset.stgo != null ? +sm.dataset.stgo : null;
+      playPosition(st,to==null ? cursorOf(st)+ +sm.dataset.stmove : st.route ? st.route.findIndex(f => f.k===to) : to);
+      return;
+    }
     const zm = x.closest('img[data-zoom]');
     if (zm) { $('modal-title').textContent = zm.alt || '截图'; $('modal-body').innerHTML = '<img class="zoom" src="' + esc(zm.getAttribute('src')) + '" alt="">'; $('modal').hidden = false; return; }
     const pt = x.closest('[data-part]');
@@ -2622,7 +2944,7 @@ small { display: block; font-size: 12.5px; color: var(--ink-3); line-height: 1.5
   }
   function pageChanged() {
     const typing = $('ask-input').value.trim();
-    if (!S.pending && !typing) location.reload();
+    if (!S.pending && !typing && !forkDialog.open && !Object.values(S.inputs).some(Boolean)) location.reload();
     else toast('学习页更新了。手上的事做完后刷新页面，就能看到新版本。');
   }
 })();

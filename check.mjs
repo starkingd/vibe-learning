@@ -202,6 +202,52 @@ const runner = `<script>
   const steps = [
     () => checkStream(),
     () => {
+      const fail = kind => out.push({where:'动画分支',kind,detail:''});
+      const open = document.querySelector('#rail [data-merge="zz-t1"]');
+      if (!open) return fail('缺少侧栏合入入口');
+      open.click();
+      const by = id => document.getElementById('fork-'+id);
+      if (!by('dialog').open || by('items').querySelectorAll('input:checked').length !== 2) return fail('没有选中两轮追问');
+      by('block').value = layer().closest('figure').dataset.block;
+      by('block').dispatchEvent(new Event('change'));
+      by('step').value = '1';
+      by('step').dispatchEvent(new Event('change'));
+      by('items').querySelector('input').click();
+      if (!by('preview').textContent.includes('追问的回答') || by('preview').textContent.includes('备注卡片里的回答')) fail('筛选或预览错误');
+      by('save').click();
+      const st = layer();
+      if (by('dialog').open || !st.closest('figure').querySelector('.fork-pane')?.textContent.includes('追问的回答')) return fail('合入后没有显示选中的追问');
+      document.getElementById('step-next').click();
+      if (!st.closest('figure').querySelector('.fork-pane .v-flow')) fail('没有按顺序播放展开内容');
+      document.getElementById('btn-deck').click();
+      if (!document.querySelector('#deck-body .v-flow')) fail('演示没有接上展开内容');
+      document.getElementById('deck-next').click();
+      if (!document.querySelector('#deck-body .st')) fail('展开动画未进入演示');
+      document.getElementById('deck-next').click();
+      document.getElementById('deck-next').click();
+      document.getElementById('deck-close').click();
+      if (pageOf(st)!==2 || st.closest('figure').querySelector('.fork-pane')) fail('展开结束没有接回原图第三步');
+      st.closest('figure').querySelector('[data-versions]').click();
+      by('step').value='1'; by('step').dispatchEvent(new Event('change'));
+      by('version').value='original'; by('version').dispatchEvent(new Event('change'));
+      by('save').click();
+      if (pageOf(layer())!==1 || layer().closest('figure').querySelector('.fork-pane')) fail('未恢复原版');
+      layer().closest('figure').querySelector('[data-versions]').click();
+      const saved = by('version').querySelector('option[data-saved]');
+      if (!saved) { fail('恢复原版丢失历史'); return; }
+      by('version').value=saved.value;
+      by('version').dispatchEvent(new Event('change'));
+      by('save').click();
+      document.getElementById('btn-deck').click();
+      document.getElementById('deck-versions').click();
+      if (!by('dialog').open || by('version').value!==saved.value) fail('演示没有定位到已有分支');
+      by('version').value='original'; by('version').dispatchEvent(new Event('change'));
+      by('save').click();
+      if (!deck.open || pageOf(deck.querySelector('.st'))!==1) fail('演示内切回原版后位置错误');
+      document.getElementById('deck-close').click();
+      layer().querySelector('[data-stgo="0"]').click();
+    },
+    () => {
       const fail = kind => out.push({ where: '演示与网页', kind, detail: '' });
       const st = sample().querySelector('.st');
       const open = document.getElementById('btn-deck');
@@ -720,13 +766,13 @@ const runner = `<script>
 
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'vl-check-'));
 const file = path.join(tmp, 'index.html');
-fs.writeFileSync(file, pageHtml.replace('<div class="app"', probe + '\n<div class="app"').replace(/<\/html>\s*$/, runner + '\n</html>\n'));
+fs.writeFileSync(file, pageHtml.replace('<div class="app"', () => probe + '\n<div class="app"').replace(/<\/html>\s*$/, runner + '\n</html>\n'));
 
 let total = 0;
 for (const [label, size] of [['宽屏', '1500,900'], ['中等窗口', '1143,1000'], ['大屏', '2048,1100'], ['手机', '390,844']]) {
   let dom = '';
   try {
-    dom = execFileSync(chrome, ['--headless=new', '--user-data-dir=' + path.join(tmp, 'profile'), '--disable-gpu', '--no-first-run', '--no-default-browser-check', `--window-size=${size}`, '--virtual-time-budget=20000', '--dump-dom', pathToFileURL(file).href],
+    dom = execFileSync(chrome, ['--headless=new', '--user-data-dir=' + path.join(tmp, 'profile'), '--disable-gpu', '--no-first-run', '--no-default-browser-check', `--window-size=${size}`, '--virtual-time-budget=40000', '--dump-dom', pathToFileURL(file).href],
       { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024, stdio: ['ignore', 'pipe', 'ignore'], timeout: 120000 });
   } catch (e) {
     console.error(`${label}：Chrome 没跑完（${e.message.split('\n')[0]}）`);
