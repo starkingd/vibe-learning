@@ -70,7 +70,7 @@ const fixture = {
     // 一张图分几页亮出来（页面上 AI 的回答用的）：底子一直在，data-step="2" 第 2 页起出来，"2-2" 只在第 2 页，"3" 第 3 页起
     { t: 'view', kind: 'steps', title: '一张图分几页亮', alt: '三页', steps: [{ md: '第一页只有底子' }, { md: '第二页多出一个框，外面亮一圈' }, { md: '第三页再多一个框，亮的那圈没了' }], svg: '<svg viewBox="0 0 720 120"><rect x="20" y="20" width="200" height="80" rx="10" style="fill:var(--accent-soft)"/><g data-step="2"><rect x="260" y="20" width="200" height="80" rx="10" style="fill:var(--sheet);stroke:var(--ink-3)"/></g><rect data-step="2-2" x="255" y="15" width="210" height="90" rx="12" style="fill:none;stroke:var(--marker);stroke-width:4"/><g data-step="3"><rect x="500" y="20" width="200" height="80" rx="10" style="fill:var(--marker)"/></g></svg>' },
     // 边讲边画：每页的话画在图里（data-say），上面不放说明；翻过去以后变淡
-    { t: 'view', kind: 'steps', title: '边讲边画', alt: '三页，话在图里', steps: [{ say: '第一页的话' }, { say: '第二页的话' }, { say: '第三页的话' }], svg: '<svg viewBox="0 0 600 120"><g data-say="1"><text x="20" y="30">第一页的话</text></g><g data-step="2"><rect x="300" y="40" width="120" height="30" rx="6" style="fill:var(--accent-soft)"/></g><g data-say="2"><text x="20" y="60">第二页的话</text></g><g data-say="3"><text x="20" y="90">第三页的话</text></g></svg>' },
+    { t: 'view', kind: 'steps', title: '边讲边画', alt: '三页，话在图里', steps: [{ say: '第一页的话' }, { say: '第二页的话' }, { say: '第三页的话分成两行，这是整步说明。' }], svg: '<svg viewBox="0 0 600 120"><g data-say="1"><text x="20" y="30">第一页的话</text></g><g data-step="2"><rect x="300" y="40" width="120" height="30" rx="6" style="fill:var(--accent-soft)"/></g><g data-say="2"><text x="20" y="60">第二页的话</text></g><g data-say="3"><text x="20" y="90">第三页的话</text><text x="20" y="112">分成两行，这是整步说明。</text></g></svg>' },
     { t: 'img', items: [{ src: 'media/样例.jpg', caption: '一张截图的说明，长一点看看换行' }, { src: 'media/样例二.jpg', caption: '第二张' }] },
     { t: 'fold', kind: 'quiz', title: 'Q1　一道自测题，题目比较长，看看折起来的时候怎么换行', md: '答案。' },
   ],
@@ -237,6 +237,16 @@ const runner = `<script>
         if (!follow || !document.activeElement?.classList.contains('card-input')) failStep('追问按钮没有聚焦侧栏');
         document.getElementById('main').click();
       }
+      const multi=sample().querySelector('.st.says');
+      multi.querySelector('[data-stgo="2"]').click();
+      multi.closest('figure').querySelector('[data-step-ask]').click();
+      const note=window.__testApp.S.draft;
+      const cardText=document.querySelector('#rail .card.on .card-quote');
+      const prompt=window.__testApp.chainTo(note?.t).join('');
+      if (!note?.anchor.wholeStep || note.anchor.step!==2 || !cardText?.textContent.includes('第三页的话分成两行，这是整步说明。') || cardText.scrollHeight>cardText.clientHeight+1) failStep('整步追问只显示了部分解说');
+      if (!prompt.includes('第 3 步') || !prompt.includes('边讲边画') || !prompt.includes('整步说明')) failStep('缺少动画名、步骤或解说');
+      document.querySelector('#rail [data-cancel]')?.click();
+      sample().querySelector('.st.says [data-stgo="0"]').click();
       const projectLink=document.getElementById('project-link');
       projectLink?.click();
       const modal=document.getElementById('project-dialog');
@@ -995,7 +1005,7 @@ const runner = `<script>
 
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'vl-check-'));
 const file = path.join(tmp, 'index.html');
-fs.writeFileSync(file, pageHtml.replace('  // ---------- 启动 ----------','  window.__testApp={S,renderComposer,renderStream,sourcePages};').replace('<div class="app"', () => probe + '\n<div class="app"').replace(/<\/html>\s*$/, () => runner + '\n</html>\n'));
+fs.writeFileSync(file, pageHtml.replace('  // ---------- 启动 ----------','  window.__testApp={S,renderComposer,renderStream,sourcePages,chainTo};').replace('<div class="app"', () => probe + '\n<div class="app"').replace(/<\/html>\s*$/, () => runner + '\n</html>\n'));
 
 let total = 0;
 for (const [label, size] of [['宽屏', '1500,900'], ['中等窗口', '1143,1000'], ['大屏', '2048,1100'], ['手机', '390,844']]) {

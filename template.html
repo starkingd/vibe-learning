@@ -805,6 +805,8 @@ body.pulling #main .pull-over { outline-style:solid; background:var(--accent-sof
 .branch-head { margin-bottom:10px; font-size:13px; color:var(--accent); }
 .branch-head .fork-link { margin:0; border-radius:8px; }
 .card-quote { color:var(--ink-2); padding:6px 9px; border-radius:3px 8px 8px 3px; background:color-mix(in srgb,var(--marker) 15%,var(--sheet)); }
+.quote-source { font-size:13px; font-weight:600; color:var(--ink); overflow-wrap:anywhere; margin:0 0 6px; }
+.card-quote.whole-step { display:block; -webkit-line-clamp:unset; padding:9px 10px; font-size:13.5px; line-height:1.65; max-height:26dvh; overflow:auto; scrollbar-width:thin; }
 .card .cq { font-size:14px; margin:10px 0 8px; background:color-mix(in srgb,var(--accent) 7%,var(--sheet)); padding:8px 10px; border-radius:11px 11px 2px 11px; }
 .card .ca { font-size:14px; line-height:1.72; }
 .card.on .card-body { max-height:clamp(120px,32dvh,420px); overflow:auto; scrollbar-width:thin; }
@@ -1386,6 +1388,23 @@ body.pulling #main .pull-over { outline-style:solid; background:var(--accent-sof
   // 复述过这个回答的页，最近的在前
   const retellsOf = (qaId) => retellPages().filter((t) => { const r = retellOf(t); return r && r.qa === qaId && pageQAs(t).length; });
   // 一页叫什么：开头那一页是项目名；备注页是选中的那段；复述页是复述的那个问题
+  // 锚点负责定位原图，引用保留点击时的整步，切换版本后仍能还原当时的问题。
+  function snapshotStep(b,k,pic,fallback) {
+    const steps=stepList(b), step=steps[k];
+    const nodes=[...(pic?.querySelectorAll('[data-say="'+(k+1)+'"]') || [])];
+    const spoken=nodes.map(n=>plain(n.textContent)).filter(Boolean).join(' ');
+    const summary=plain([step?.say,step?.md,spoken,fallback,b.alt,b.title].find(str) || '');
+    const labels=[...(pic?.querySelectorAll('svg text') || [])]
+      .filter(el=>!el.closest('.st-off,[data-say]')).map(el=>plain(el.textContent)).filter(Boolean);
+    return {title:b.navTitle || b.title || '分步图解',position:k+1,total:steps.length,summary,
+      labels:short([...new Set(labels)].join('、'),700),
+      previous:short(steps[k-1]?.say || steps[k-1]?.md || '',250)};
+  }
+  const quoteOf=an=>an?.stepContext?.summary || an?.text || '';
+  function stepHeading(an) {
+    const ctx=an?.stepContext;
+    return ctx ? ctx.title+' · 第 '+ctx.position+' 步' : '';
+  }
   function pageLabel(t) {
     if (!t) return TOPIC.title;
     if (t === RT) return '复述';
@@ -1394,7 +1413,7 @@ body.pulling #main .pull-over { outline-style:solid; background:var(--accent-sof
     const r = retellOf(t);
     if (r) { const src = qaById(r.qa); return src ? plain(src.q) : '原回答找不到了'; }
     const an = anchorOf(t);
-    return plain(an ? an.text : '');
+    return plain(stepHeading(an) || quoteOf(an));
   }
   function parentOf(t) {
     if (t === RT) return '';
@@ -1426,6 +1445,14 @@ body.pulling #main .pull-over { outline-style:solid; background:var(--accent-sof
   const chainTo = (t) => pathTo(t).map((x) => {
     const an = anchorOf(x);
     const src = an && qaById(an.qa);
+    const ctx=an?.stepContext;
+    if (ctx) return [
+      '他在「'+(src?.q || '')+'」里针对整个动画步骤追问，请结合本步的画面和解说作答。',
+      '动画「'+ctx.title+'」第 '+ctx.position+' 步，共 '+ctx.total+' 步。',
+      ctx.previous && '上一步：'+ctx.previous,
+      '这一步的完整解说：'+ctx.summary,
+      ctx.labels && '本步画面上的文字和数值：'+ctx.labels
+    ].filter(Boolean).join('\n');
     return an ? '他在「' + (src ? src.q : '') + '」的回答里选中了「' + an.text + '」来问。' + (src ? '\n那条回答是：' + answerText(src).slice(0, 500) : '') : '';
   }).filter(Boolean);
   // 复述页：他要复述的那个回答（全文和图）、它是怎么来的、同一页里在它前面的问答。原来的回答他这时看不到
@@ -1492,7 +1519,7 @@ body.pulling #main .pull-over { outline-style:solid; background:var(--accent-sof
       courseBrief(t, near),
       retell ? retellBrief(t) : '',
       inRetell ? '【这一页在一页复述里】他在复述「' + pageLabel(inRetell) + '」那个回答时，选中一段接着问。' : '',
-      chain.length ? '【这一页是怎么来的】这是一条备注，他选中一段文字问出来的，围绕那一段回答：\n' + chain.join('\n接着，') : '',
+      chain.length ? '【这一页是怎么来的】请围绕下面引用的步骤或原文回答：\n' + chain.join('\n接着，') : '',
       '【这一页最近的问答】\n' + recent,
       card ? '【这次的回答显示在侧栏的备注卡片里】卡片很窄，照回答格式里「备注卡片」那一节答。' : '',
       (retell ? '【他现在说】\n' : '【他现在问】\n') + question,
@@ -1769,7 +1796,7 @@ body.pulling #main .pull-over { outline-style:solid; background:var(--accent-sof
     const an = anchorOf(t);
     if (!an) return '<p class="hint">找不到这一页。<button type="button" class="linkish" data-go="">回到开头</button></p>';
     const src = qaById(an.qa);
-    return '<section class="thread-head"' + tagAttr(t) + '><div class="q-quote">' + esc(an.text) + '</div><p class="hint">' + (src ? '出自「' + esc(short(src.q, 40)) + '」的回答 · ' : '') +
+    return '<section class="thread-head"' + tagAttr(t) + '><div class="q-quote">' + (an.stepContext ? '<strong>'+esc(stepHeading(an))+'</strong><br>' : '') + esc(quoteOf(an)) + '</div><p class="hint">' + (src ? '出自「' + esc(short(src.q, 40)) + '」的回答 · ' : '') +
       '<button type="button" class="linkish" data-back="' + esc(t) + '">回到原文</button> ' + branchLink(t,src) + (headOf(t) ? ' · ' + cpickHTML(t, 'cpick') + delHTML(t, ' · ') : '') + '</p></section>';
   }
   // 删掉一条备注的按钮。正在回答的那条不给删
@@ -1782,14 +1809,17 @@ body.pulling #main .pull-over { outline-style:solid; background:var(--accent-sof
     const count = qs.length + (pend ? 1 : 0);
     // 卡片里的一步步的图也记着翻到哪一页，和整页里同一个回答用同一个记号
     const parent=qaById(n.anchor.qa);
+    const ctx=n.anchor.stepContext;
+    const number=ctx?.position ?? (Number.isInteger(n.anchor.step) ? n.anchor.step+1 : null);
     const perAnswer=qs.length>1 && arr(parent?.blocks).some(isAnimation);
     let body = qs.map((q) => '<div class="cq">' + (perAnswer ? pullHandle(n.t,q.id) : '') + esc(q.q) + '</div><div class="ca">' + arr(q.blocks).map((b, i) => keyedBlockHTML(b, q.id + ':' + i)).join('') + '</div>').join('');
     if (pend) body += '<div class="cq">' + esc(S.pending.q) + '</div><div class="ca" id="pending">' + pendingInner() + '</div>';
     const btns = (qs.length ? '<button type="button" data-reply>继续追问</button>' : '') + (count > 1 ? '<span>' + count + ' 条问答</span>' : '<span></span>') +
       (draft && !pend ? '<button type="button" class="linkish" data-cancel>取消</button>' : qs.length ? '<span class="card-acts">' + cpickHTML(n.t, 'cpick') + delHTML(n.t) + '</span>' : '');
     return '<div class="card' + (S.active === n.t ? ' on' : '') + '" data-t="' + esc(n.t) + '" data-qa="' + esc(n.anchor.qa) + '"' + tagAttr(n.t) + (qs.length ? ' title="点一下展开成整页"' : '') + '>' +
-      '<div class="branch-head"><strong><svg width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="5" cy="4" r="2"/><circle cx="5" cy="16" r="2"/><circle cx="15" cy="6" r="2"/><path d="M5 6v8m0 0c0-5 10-1 10-6"/></svg>分支追问' + (Number.isInteger(n.anchor.step) ? ' · 第 ' + (n.anchor.step+1) + ' 步' : '') + '</strong>' + branchLink(n.t,parent) + '</div>' +
-      '<div class="card-quote">' + esc(n.anchor.text) + '</div>' +
+      '<div class="branch-head"><strong><svg width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="5" cy="4" r="2"/><circle cx="5" cy="16" r="2"/><circle cx="15" cy="6" r="2"/><path d="M5 6v8m0 0c0-5 10-1 10-6"/></svg>分支追问' + (number ? ' · 第 ' + number + ' 步' : '') + '</strong>' + branchLink(n.t,parent) + '</div>' +
+      (ctx ? '<div class="quote-source">'+esc(ctx.title)+'</div>' : '') +
+      '<div class="card-quote'+(ctx?' whole-step':'')+'">' + esc(quoteOf(n.anchor)) + '</div>' +
       (body ? '<div class="card-body">' + body + '</div>' : '') +
       queuedHTML(n.t) + '<div class="card-foot"><div class="branch-input"><textarea class="card-input" aria-label="分支追问" rows="1" data-t="' + esc(n.t) + '" placeholder="' + (count ? '沿着这条分支继续问…' : '想再了解什么？') + '">' + esc(S.inputs[n.t] || '') + '</textarea><button type="button" class="card-send" aria-label="发送追问"><svg width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 16V4m-5 5 5-5 5 5"/></svg></button></div>' +
       '<div class="card-btns">' + btns + '</div></div></div>';
@@ -2140,7 +2170,7 @@ body.pulling #main .pull-over { outline-style:solid; background:var(--accent-sof
       const an = anchorOf(t);
       width = Math.max(width, x + BW);
       html += '<div class="mblock' + (t ? '' : ' mb-root') + (t === S.page ? ' cur' : '') + '" data-t="' + esc(t) + '"' + tagAttr(t) + ' style="left:' + x + 'px;top:' + top + 'px;width:' + BW + 'px">' +
-        '<button type="button" class="mb-h" data-go="' + esc(t) + '" title="' + esc(pageLabel(t)) + '" style="height:' + HH + 'px"><span>' + esc(summaryOf(t) ? '整理页 · '+pageLabel(t) : t ? '「' + plain(an ? an.text : '') + '」' : TOPIC.title) + '</span></button>' +
+        '<button type="button" class="mb-h" data-go="' + esc(t) + '" title="' + esc(pageLabel(t)) + '" style="height:' + HH + 'px"><span>' + esc(summaryOf(t) ? '整理页 · '+pageLabel(t) : t ? '「' + pageLabel(t) + '」' : TOPIC.title) + '</span></button>' +
         qs.map((q) => '<button type="button" class="mb-q" data-go="' + esc(t) + '" data-qa="' + esc(q.id) + '" title="' + esc(q.q) + '" style="height:' + RH + 'px"><span>' + esc(q.q) + '</span></button>').join('') + '</div>';
       if (t && headOf(t)) html += cpickHTML(t, 'mcpick').replace('<button ', '<button style="left:' + (x + BW - 26) + 'px;top:' + (top + (HH - 18) / 2) + 'px" ');
       let cursor = top;
@@ -2425,8 +2455,8 @@ body.pulling #main .pull-over { outline-style:solid; background:var(--accent-sof
       row.append(ask);
       ask.onclick=e=>{
         e.stopPropagation();
-        const active=st.route?.[st.cursor]?.v?.thread;
-        if (active) return focusReply(active);
+        const frame=st.route?.[st.cursor];
+        if (frame?.v && !isAnimation(frame.b)) return focusReply(frame.v.thread);
         const k=stepOf(st);
         const block=+fig.dataset.block;
         if (S.draft && (S.inputs[S.draft.t]||'').trim()) {
@@ -2434,12 +2464,15 @@ body.pulling #main .pull-over { outline-style:solid; background:var(--accent-sof
           return focusReply(S.draft.t);
         }
         const say=st.querySelector('.st-pic:not(.native-story) [data-say="'+(k+1)+'"]');
-        const label=say?.querySelector('text') || say ||
-          st.querySelector('.st-frame.on .st-cap, .st-frame.on svg text') ||
+        const label=say || st.querySelector('.st-frame.on .st-cap, .st-frame.on svg') ||
           st.querySelector('[data-step="'+(k+1)+'"] text') || title || st.querySelector('svg text');
         if (!label?.textContent.trim()) return toast('这一步没有文字，请选中相关段落追问。');
+        const b=frame?.b || answerBlocks(qa)[block];
+        const visual=frame?.native ? st.querySelector('.native-story') :
+          frame?.v ? st.nextElementSibling : st.querySelector(':scope > .st-pic') || st.querySelector('.st-frame.on');
+        const context=snapshotStep(b,frame?.at ?? k,visual,label.textContent);
         const start=textOffset(root,label,0);
-        startNote({qa,target:{block,step:k},full:baseText(root),start,end:start+label.textContent.length});
+        startNote({qa,target:{block,step:k,wholeStep:true,stepContext:context},full:baseText(root),start,end:start+label.textContent.length});
       };
     }
   }
@@ -2578,7 +2611,7 @@ body.pulling #main .pull-over { outline-style:solid; background:var(--accent-sof
       return {turn:selected.indexOf(q)+1,question:q.messages?.length ? q.messages.map(m=>short(m.q,Math.max(90,Math.floor(limit/q.messages.length)))) : short(q.q,Math.min(limit,900)),answer:short(answer,limit),unfinished:!!q.interrupted};
     });
     const context={main:qa.q,step:v.step+1,previous:describe(v.step-1),replacing:describe(v.step),next:describe(v.step+1),
-      quote:anchorOf(v.thread)?.text || '',rounds};
+      quote:quoteOf(anchorOf(v.thread)),rounds};
     // 复用主线的底稿、画图规范和学习上下文，不采用侧栏的窄卡片格式。
     const task=[
       '【把追问画进主线】原动画中只替换第 '+(v.step+1)+' 步。按上面的“一步步翻”规范创作一个原生分步图，作为主线的连续特写。前后原步骤会原样播放。',

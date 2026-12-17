@@ -104,6 +104,8 @@
 
 从分步图发起的追问，可在原有 anchor 上补充 block 和 step，分别是原回答的块下标和原动画的步骤下标（都从 0 开始）。旧备注缺少它们时，页面尝试从引用位置推断，仍可手动改选。
 
+从「追问这一步」创建的备注另有 `anchor.wholeStep: true` 和 `anchor.stepContext`。后者记录当时的动画名 title、帧序号 position（从 1 开始）、总步数 total、完整解说 summary、图中文字 labels 和前一步解说 previous。原始 start、end 和 text 仍用于定位，切换版本不影响已保存的解说。手动选区不带这些字段。
+
 保存的版本附在原问答上，以下两个字段都可省略。
 
 ~~~json
