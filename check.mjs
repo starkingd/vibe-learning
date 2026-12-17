@@ -61,7 +61,7 @@ const fixture = {
     { t: 'view', kind: 'formula', tex: 'E = mc^2', parts: [{ sym: 'E', means: '能量' }, { sym: 'c', means: '光速' }, {sym:'\\frac{\\mathbf{x}^{\\mathsf T}\\mathbf{u}}{\\mathbf{u}^{\\mathsf T}\\mathbf{u}}\\mathbf{u}',means:'沿这个方向的投影分量'}], read: '能量等于质量乘以光速的平方。' },
     { t: 'saved', path: 'files/样例.md', note: '说明' },
     // 一步步的图、截图、折叠块（课程里用的）
-    { t: 'view', kind: 'steps', title: '一步步', alt: '两步', steps: [{ svg: '<svg viewBox="0 0 720 120"><rect x="20" y="20" width="200" height="80" rx="10" style="fill:var(--accent-soft)"/><text x="120" y="66" text-anchor="middle">第一步</text></svg>', md: '第一步的说明' }, { svg: '<svg viewBox="0 0 720 120"><rect x="260" y="20" width="200" height="80" rx="10" style="fill:var(--marker)"/><text x="360" y="66" text-anchor="middle">第二步</text></svg>', md: '第二步的说明，长一点，看看会不会撑出框。' }] },
+    { t: 'view', kind: 'steps', title: '一步步', navTitle: '两步搭建模型', alt: '两步', steps: [{ svg: '<svg viewBox="0 0 720 120"><rect x="20" y="20" width="200" height="80" rx="10" style="fill:var(--accent-soft)"/><text x="120" y="66" text-anchor="middle">第一步</text></svg>', md: '第一步的说明' }, { svg: '<svg viewBox="0 0 720 120"><rect x="260" y="20" width="200" height="80" rx="10" style="fill:var(--marker)"/><text x="360" y="66" text-anchor="middle">第二步</text></svg>', md: '第二步的说明，长一点，看看会不会撑出框。' }] },
     // 一张图分几页亮出来（页面上 AI 的回答用的）：底子一直在，data-step="2" 第 2 页起出来，"2-2" 只在第 2 页，"3" 第 3 页起
     { t: 'view', kind: 'steps', title: '一张图分几页亮', alt: '三页', steps: [{ md: '第一页只有底子' }, { md: '第二页多出一个框，外面亮一圈' }, { md: '第三页再多一个框，亮的那圈没了' }], svg: '<svg viewBox="0 0 720 120"><rect x="20" y="20" width="200" height="80" rx="10" style="fill:var(--accent-soft)"/><g data-step="2"><rect x="260" y="20" width="200" height="80" rx="10" style="fill:var(--sheet);stroke:var(--ink-3)"/></g><rect data-step="2-2" x="255" y="15" width="210" height="90" rx="12" style="fill:none;stroke:var(--marker);stroke-width:4"/><g data-step="3"><rect x="500" y="20" width="200" height="80" rx="10" style="fill:var(--marker)"/></g></svg>' },
     // 边讲边画：每页的话画在图里（data-say），上面不放说明；翻过去以后变淡
@@ -387,6 +387,31 @@ const runner = `<script>
       if (!deck.open || pageOf(deck.querySelector('.st'))!==1) fail('演示内切回原版后位置错误');
       document.getElementById('deck-close').click();
       layer().querySelector('[data-stgo="0"]').click();
+    },
+    () => {
+      const fail=kind=>out.push({where:'动画目录',kind,detail:''});
+      const first=sample().querySelector('.st'), target=layer();
+      const list=document.querySelector('#stream .toc .animation-list');
+      const entry=(root,st)=>[...(root?.querySelectorAll('[data-animation]')||[])].find(b=>b.dataset.animation===st.dataset.key);
+      const one=entry(list,first), two=entry(list,target);
+      if (!one || !two) return fail('左栏缺少本页动画');
+      if (!one.textContent.includes('两步搭建模型') || !two.textContent.includes('一张图分几页亮')) fail('动画短名或旧图标题未显示');
+      if (list.querySelectorAll('button').length!==document.querySelectorAll('#main .qa .a > .v-steps[data-block] > .st').length) fail('目录混入了其他页面或静态图');
+      two.click();
+      if (two.getAttribute('aria-current')!=='true' || pageOf(target)!==0) fail('点击动画未定位第一步或没有高亮');
+      const dialog=document.getElementById('animation-picker');
+      document.getElementById('btn-animations')?.click();
+      if (!dialog?.open) return fail('窄屏动画列表没有打开');
+      entry(dialog,first)?.click();
+      if (dialog.open || one.getAttribute('aria-current')!=='true') fail('动画列表未切换网页位置');
+      document.getElementById('btn-deck').click();
+      document.getElementById('deck-animations')?.click();
+      if (!dialog.open) fail('演示动画列表没有打开');
+      entry(dialog,target)?.click();
+      const current=document.querySelector('#deck-body .st');
+      if (dialog.open || current?.dataset.key!==target.dataset.key || pageOf(current)!==0) fail('演示未跳到指定动画');
+      document.getElementById('deck-close').click();
+      one.click();
     },
     () => {
       const fail = kind => out.push({ where: '演示与网页', kind, detail: '' });
@@ -964,7 +989,7 @@ for (const [label, size] of [['宽屏', '1500,900'], ['中等窗口', '1143,1000
   const issues = JSON.parse(m[1].replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, '&'));
   const seen = new Set();
   const uniq = issues.filter((x) => { const k = x.where + x.kind + x.detail; if (seen.has(k)) return false; seen.add(k); return true; });
-  if (!uniq.length) { console.log(`${label}（${size.replace(',', '×')}）：没问题。自己画的图和现成格式都画出来了，边讲边画的图话在图里、翻过去变淡；备注对齐、能点开、单击能展开成整页、能标颜色；左边的目录只列页、一页一行、备注页缩进、不贴正文；没有备注的页在窗口正中，大窗口里跟着放大；能标记、能取消标记、问题里也能标记、能加新备注；地图一页一块、能跳，标记在地图里、点了能跳到那处标记，按住右键能拖动地图；「返回」能一步步退回去，往上走不多记步，直接打开的备注页一层层往上，退到头带人出项目；复述图标、复述页、收进思维模型、复述合集、新开复述都对；备注能删，点两下才删，连同下面挂着的一起删。`); continue; }
+  if (!uniq.length) { console.log(`${label}（${size.replace(',', '×')}）：没问题。自己画的图和现成格式都画出来了，边讲边画的图话在图里、翻过去变淡；备注对齐、能点开、单击能展开成整页、能标颜色；左侧目录能按名称跳转动画，页面树一页一行、备注页缩进、不贴正文；没有备注的页在窗口正中，大窗口里跟着放大；能标记、能取消标记、问题里也能标记、能加新备注；地图一页一块、能跳，标记在地图里、点了能跳到那处标记，按住右键能拖动地图；「返回」能一步步退回去，往上走不多记步，直接打开的备注页一层层往上，退到头带人出项目；复述图标、复述页、收进思维模型、复述合集、新开复述都对；备注能删，点两下才删，连同下面挂着的一起删。`); continue; }
   total += uniq.length;
   console.log(`${label}（${size.replace(',', '×')}）：${uniq.length} 处问题`);
   for (const x of uniq) console.log(`- [${x.where}] ${x.kind}${x.detail ? '：' + x.detail : ''}`);

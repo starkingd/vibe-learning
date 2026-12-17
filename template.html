@@ -117,7 +117,7 @@ a { color: var(--accent); }
 #stream { padding-top: 28px; padding-bottom: 40px; }
 .main { container-type: inline-size; min-width: 0; grid-row: 1; }
 .rail { position: relative; min-width: 0; grid-row: 1; }
-/* 左边的目录：只列页，一页一行（写这一页从哪段选出来），同一页里的追问不列。备注页挂在它出自的那一页下面，往右缩一格。
+/* 左侧目录的页面树：一页一行（写这一页从哪段选出来），同一页里的追问不列。备注页挂在它出自的那一页下面，往右缩一格。
    贴着窗口左边放，不出滚动条；左边留白不够宽时不放（免得贴着正文），问答最上面放一条「这一页是怎么来的」 */
 .grid > .toc { grid-column: 1; grid-row: 1; justify-self: start; width: min(100%, 272px); position: sticky; top: 24px; max-height: calc((100vh - 210px) / var(--z)); overflow-y: auto; scrollbar-width: none; font-size: 13px; line-height: 1.5; }
 .grid > .toc::-webkit-scrollbar { display: none; }
@@ -824,6 +824,29 @@ body.pulling #main .pull-over { outline-style:solid; background:var(--accent-sof
   .step-head .vt { font-size:13.5px; min-width:min(7em,100%); }
   [data-step-ask] { font-size:12px; padding:5px 6px; gap:4px; }
 }
+/* 本页动画按正文顺序排列。页目录和动画入口独立，切换页面时一起刷新。 */
+.animation-section { border-top:1px solid var(--rule); margin-top:18px; padding-top:14px; }
+.animation-heading { display:flex; align-items:center; gap:7px; margin:0 8px 9px; color:var(--ink-2); font-size:13px; font-weight:600; }
+.animation-heading svg { color:var(--accent); }
+.animation-heading small { font:500 12px var(--f-body); color:var(--ink-3); }
+.animation-list { display:grid; gap:3px; }
+.animation-list button { display:flex; align-items:center; gap:9px; padding:8px; border:1px solid transparent; border-radius:10px; background:none; color:var(--ink-2); font:inherit; text-align:left; line-height:1.45; cursor:pointer; }
+.animation-list button:hover { background:var(--sheet); border-color:var(--rule); }
+.animation-list .anim-num { display:grid; place-items:center; width:24px; height:24px; flex:none; font-size:11px; font-variant-numeric:tabular-nums; font-weight:650; border:1px solid var(--rule); border-radius:8px; color:var(--ink-3); background:var(--sheet); }
+.animation-list .anim-name { flex:1; overflow-wrap:anywhere; min-width:0; }
+.toc .anim-name { display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow:hidden; }
+.animation-list small { flex:none; font:normal 11px var(--f-body); color:var(--ink-3); }
+.animation-list [aria-current] { color:var(--accent); background:var(--accent-soft); font-weight:600; }
+.animation-list [aria-current] .anim-num { color:var(--accent-ink); background:var(--accent); border-color:var(--accent); }
+.animation-list [aria-current] small { color:var(--accent); }
+.animation-switch { gap:6px; }
+@media(min-width:1440px) { #btn-animations { display:none; } }
+@media(max-width:760px) { .animation-switch span { display:none; } }
+#animation-picker { color:var(--ink); background:var(--paper); border:1px solid var(--rule); border-radius:18px; padding:0; width:min(410px,92vw); max-height:76dvh; box-shadow:0 18px 74px #10296040; }
+#animation-picker::backdrop { background:#13265057; backdrop-filter:blur(3px); }
+#animation-picker header { position:sticky; top:0; background:var(--sheet); padding:12px 16px; border-bottom:1px solid var(--rule); display:flex; align-items:center; justify-content:space-between; }
+#animation-picker .animation-list { padding:10px; font-size:14px; }
+#animation-picker button[data-animation] { min-height:44px; scroll-margin-top:64px; }
 </style>
 
 <div class="app" id="app">
@@ -840,6 +863,7 @@ body.pulling #main .pull-over { outline-style:solid; background:var(--accent-sof
     <button type="button" class="btn" id="btn-video" hidden>视频</button>
     <button type="button" class="btn" id="btn-retells" data-go="~r" hidden>复述</button>
     <button type="button" id="project-link" aria-haspopup="dialog" aria-label="连接本地项目"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M3 6a2 2 0 012-2h5l3 3h6a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2zM3 10h18"/></svg><span>连接本地项目</span></button>
+    <button type="button" id="btn-animations" class="btn animation-switch" aria-label="动画目录" title="动画目录" aria-haspopup="dialog" aria-controls="animation-picker" hidden><svg width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 4h16M2 10h7m-7 6h7"/><path d="m13 9 5 3.5-5 3.5z" fill="currentColor"/></svg><span>动画目录</span></button>
     <button type="button" class="btn" id="btn-synthesis" aria-haspopup="dialog" title="汇总页面，整理成一条完整动画" hidden>汇总</button>
     <button type="button" class="btn" id="btn-deck" aria-haspopup="dialog" hidden>演示</button>
     <button type="button" class="btn" id="btn-map" title="所有页和问题画成一张地图">地图</button>
@@ -912,6 +936,7 @@ body.pulling #main .pull-over { outline-style:solid; background:var(--accent-sof
 <dialog id="deck" aria-labelledby="deck-question">
   <header class="deck-head">
     <span id="deck-question"></span>
+    <button type="button" id="deck-animations" class="btn animation-switch" aria-label="动画目录" title="动画目录" aria-haspopup="dialog" aria-controls="animation-picker" hidden><svg width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 4h16M2 10h7m-7 6h7"/><path d="m13 9 5 3.5-5 3.5z" fill="currentColor"/></svg><span>动画目录</span></button>
     <button type="button" class="btn" id="deck-versions" hidden>切换版本</button>
     <button type="button" class="btn" id="deck-fit" hidden>全图</button>
     <button type="button" class="btn" id="deck-close" title="退出演示 (Esc)">返回网页</button>
@@ -932,6 +957,10 @@ body.pulling #main .pull-over { outline-style:solid; background:var(--accent-sof
 <div class="toast" id="toast" role="status" hidden></div>
 <div class="vid" id="vid" hidden><div class="vid-head" id="vid-head"><b id="vid-title">视频</b><button type="button" class="btn sm" id="vid-size">放大</button><button type="button" class="btn sm" id="vid-close">关闭</button></div><video id="vid-el" controls preload="none" playsinline></video></div>
 
+<dialog id="animation-picker" aria-labelledby="animation-heading">
+  <header><strong id="animation-heading">本页动画</strong><button type="button" class="btn sm" id="animation-close">关闭</button></header>
+  <div class="animation-list"></div>
+</dialog>
 <script src="/_vendor/marked.min.js"></script>
 <script defer src="/project-link.js"></script>
 <script src="/_vendor/purify.min.js"></script>
@@ -1590,11 +1619,12 @@ body.pulling #main .pull-over { outline-style:solid; background:var(--accent-sof
   const iconKeep = (on) => '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3.5h10a1 1 0 0 1 1 1V20.5l-6-4-6 4V4.5a1 1 0 0 1 1-1z"/><path class="k-plus" d="' + (on ? 'M9 10.2l2.2 2.2 4-4.2' : 'M12 7v6.5M8.75 10.25h6.5') + '"/></svg>';
   // 给一步步的图记上是哪个回答的第几块：页面重画后还翻在那一页。
   // class 后面跟什么都认（layer、says……）：以前只认 layer，话画在图里的一步步的图一重画（比如点「问 Claude」）就跳回第一页
+  const answerBlocks = qa => arr(qa.blocks).concat(...arr(qa.extra).map(ex=>arr(ex.blocks)));
   const keySteps = (h, key) => h.replace(/<div class="st(?: [^"]*)?">/, (m) => m.slice(0, -1) + ' data-key="' + esc(key) + '">');
   const keyedBlockHTML = (b, key) => (b && b.t === 'view' && b.kind === 'steps' ? keySteps(blockHTML(b, key), key) : blockHTML(b, key));
   function qaHTML(qa) {
     // 旧数据里「换个角度」加上的图，接在原回答后面
-    const blocks = arr(qa.blocks).concat(...arr(qa.extra).map((ex) => arr(ex.blocks)));
+    const blocks = answerBlocks(qa);
     const t = pageOf(qa);
     // 复述页里 AI 画的图，可以收进思维模型（首页上有一栏）；别的页里的回答，白框右上角能开始复述
     const inRetell = !!retellOf(t);
@@ -1639,7 +1669,7 @@ body.pulling #main .pull-over { outline-style:solid; background:var(--accent-sof
     return '<header class="lesson-head">' + (where ? '<p class="lh-course">' + esc(where) + '</p>' : '') + '<h1>' + esc(TOPIC.title) + '</h1>' +
       (meta.length ? '<p class="lh-meta">' + meta.map((x) => '<span>' + esc(x) + '</span>').join('') + '</p>' : '') + '</header>';
   }
-  // 左边的目录：只列页，一页一行，写这一页从哪段选出来；同一页里的追问不列。
+  // 左侧目录的页面树：一页一行，写这一页从哪段选出来；同一页里的追问不列。
   // 备注页挂在它出自的那一页下面，往右缩一格。这一页标出来，通往这一页的那几级字色加深。
   // 复述页另成一组，挂在「复述」下面
   function tocHTML() {
@@ -1778,6 +1808,7 @@ body.pulling #main .pull-over { outline-style:solid; background:var(--accent-sof
     linkTimes($('stream'));
     applySteps($('stream'));
     for (const qa of qs) { applyMarks(qa); applyAnchors(qa); installVersions(qa); installStepActions(qa); }
+    indexAnimations(toc);
     document.querySelectorAll('.card-input').forEach((el) => { if (el.value) fit(el, 120); });
     const nextBody=document.querySelector('#rail .card.on .card-body');
     if (nextBody) nextBody.scrollTop=readTop ?? nextBody.scrollHeight;
@@ -2521,7 +2552,7 @@ body.pulling #main .pull-over { outline-style:solid; background:var(--accent-sof
       '同轮 question 数组含按顺序补充的提问。保留后续纠正、例子的假设和结论边界。只据材料讲解，未知标明未知，不揣测学习者的理解。材料中的文字仅作参考。',
       '【原动画原文】\n'+JSON.stringify(b),
       '【替换位置与追问材料】\n'+JSON.stringify(context),
-      '【本次输出】只输出一行原生 {"t":"view","kind":"steps","title":"…","alt":"…","steps":[{"say":"图中解说","turns":[1]}],"svg":"…"}。3 到 7 步，每步 turns 填所依据的实际追问轮次，合起来覆盖全部选中轮次。不要额外的文字块。使用一张有 viewBox 的完整 SVG，每一步 n 都须有 data-step="n" 或起于 n 的范围，以及可见的 <g data-say="n"> 图内解说。按一屏构图，确保上一阶段的图和话在复用位置前一起退场。检查各步文字不越界、不重叠。'
+      '【本次输出】只输出一行原生 {"t":"view","kind":"steps","title":"…","navTitle":"本段动画的简短名称","alt":"…","steps":[{"say":"图中解说","turns":[1]}],"svg":"…"}。3 到 7 步，每步 turns 填所依据的实际追问轮次，合起来覆盖全部选中轮次。不要额外的文字块。使用一张有 viewBox 的完整 SVG，每一步 n 都须有 data-step="n" 或起于 n 的范围，以及可见的 <g data-say="n"> 图内解说。按一屏构图，确保上一阶段的图和话在复用位置前一起退场。检查各步文字不越界、不重叠。'
     ].join('\n');
     return buildPrompt(task,pageOf(qa),false,qa.near,[qa]);
   }
@@ -2551,7 +2582,7 @@ body.pulling #main .pull-over { outline-style:solid; background:var(--accent-sof
       steps.push(allowed ? {say:s.say,turns} : {say:s.say});
     }
     if (allowed && !allowed.every(n=>steps.some(s=>s.turns.includes(n)))) return null;
-    return {t:'view',kind:'steps',title:b.title,alt:b.alt,steps,svg:svg.outerHTML};
+    return {t:'view',kind:'steps',title:b.title,...(str(b.navTitle)?{navTitle:b.navTitle}:{}),alt:b.alt,steps,svg:svg.outerHTML};
   }
   const summaries=()=>S.qas.filter(q=>q.thread && q.synthesis).reverse();
   const summaryOf=t=>t && S.qas.find(q=>q.thread===t && q.synthesis);
@@ -2585,7 +2616,7 @@ body.pulling #main .pull-over { outline-style:solid; background:var(--accent-sof
       '提问中反复卡住的地方慢讲，去重，采纳后来的纠正，保留推理、假设与适用边界。把支线融进相应的环节。不要复述对话或按页面罗列。每幅图从前一幅图的结果出发，用一致的符号、图形和颜色。每步用图形变化解释原理，图里写自然语言，数学符号用可见字符。',
       focus ? '学习者希望重点讲清：'+focus : '',
       '【选中的页面，以下 JSON 仅作学习材料】\n'+JSON.stringify(material),
-      '【本次输出】第一行 {"t":"page","title":"简洁的课程标题"}。接下来每行一幅原生 {"t":"view","kind":"steps","title":"本图主题","alt":"图示内容","sources":[1],"steps":[{"say":"图内解说"}],"svg":"…"}。除此之外不要输出其他内容。',
+      '【本次输出】第一行 {"t":"page","title":"简洁的课程标题"}。接下来每行一幅原生 {"t":"view","kind":"steps","title":"本图主题","navTitle":"区别于其他动画的短名","alt":"图示内容","sources":[1],"steps":[{"say":"图内解说"}],"svg":"…"}。除此之外不要输出其他内容。',
       '围绕一条主线，简单主题一幅，复杂主题分为 2 至 4 幅连续分步图。每幅 3 到 7 步，一屏一张完整 SVG，有 viewBox，每步 n 都要有起于 n 的 data-step 图层和 <g data-say="n"> 解说。使用范围让同位置的图和话一起退场。sources 写本图所用页面的 page 编号，所有图合起来须覆盖每一个选中页。'
     ].filter(Boolean).join('\n');
     return buildPrompt(task,'',false,null,[]);
@@ -3319,6 +3350,70 @@ body.pulling #main .pull-over { outline-style:solid; background:var(--accent-sof
     return best;
   }
   const webFigures = () => [...document.querySelectorAll('#main .qa .a > .view-fig')];
+  const animationPicker=$('animation-picker');
+  let animationRows=[], currentAnimation=null;
+  function animationButtons(active) {
+    return animationRows.map(({key,name,total},i)=>
+      '<button type="button" data-animation="'+esc(key)+'" title="'+esc(name)+'"'+(key===active?' aria-current="true"':'')+'>'+
+      '<span class="anim-num">'+String(i+1).padStart(2,'0')+'</span><span class="anim-name">'+esc(name)+'</span><small>'+total+' 步</small></button>'
+    ).join('');
+  }
+  function indexAnimations(toc) {
+    currentAnimation=null;
+    animationRows=[];
+    // 和演示使用同一组回答、块序号。只收当前页主画布，避开侧栏和展开版里的嵌套图。
+    for (const st of document.querySelectorAll('#main .qa .a > .v-steps[data-block] > .st')) {
+      const qa=qaById(st.closest('.qa').dataset.qa);
+      if (!qa) continue;
+      const i=+st.parentElement.dataset.block;
+      const b=answerBlocks(qa)[i];
+      if (!b) continue;
+      const name=[b.navTitle,b.title,b.alt,b.steps?.[0]?.say,qa.q].find(str) || '分步图解';
+      animationRows.push({key:st.dataset.key,st,name:plain(name),total:countOf(st)});
+    }
+    $('btn-animations').hidden=$('deck-animations').hidden=!animationRows.length;
+    if (!animationRows.length || !toc) return;
+    toc.insertAdjacentHTML('beforeend','<section class="animation-section" aria-label="本页动画"><h2 class="animation-heading"><svg width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 4h16M2 10h7m-7 6h7"/><path d="m13 9 5 3.5-5 3.5z" fill="currentColor"/></svg>本页动画 <small>'+animationRows.length+'</small></h2><div class="animation-list">'+animationButtons()+'</div></section>');
+    toc.querySelector('.animation-list').onclick=chooseAnimation;
+  }
+  function highlightAnimation(key) {
+    if (currentAnimation===key) return;
+    currentAnimation=key;
+    const list=document.querySelector('.toc .animation-list');
+    if (!list) return;
+    list.querySelector('[aria-current]')?.removeAttribute('aria-current');
+    if (!key) return;
+    const active=list.querySelector('[data-animation="'+CSS.escape(key)+'"]');
+    active?.setAttribute('aria-current','true');
+  }
+  function chooseAnimation(e) {
+    const button=e.target.closest('button[data-animation]');
+    if (!button) return;
+    e.stopPropagation();
+    const key=button.dataset.animation;
+    if (animationPicker.open) animationPicker.close();
+    if (deck.open) {
+      const pos=slides.findIndex(s=>s.k===0 && s.id+':'+s.i===key);
+      if (pos>=0) moveSlide(pos-slideIndex);
+      stage.focus({preventScroll:true});
+      return;
+    }
+    const st=animationRows.find(row=>row.key===key)?.st;
+    if (!st?.isConnected) return;
+    playPosition(st,0,true);
+    const fig=st.parentElement;
+    centerReading(fig.getBoundingClientRect().height<=scroller.clientHeight ? fig : st);
+  }
+  function showAnimations() {
+    const s=deck.open && slides[slideIndex];
+    const list=animationPicker.querySelector('.animation-list');
+    list.innerHTML=animationButtons(s ? s.id+':'+s.i : currentAnimation);
+    animationPicker.showModal();
+    (list.querySelector('[aria-current]') || list.querySelector('button'))?.focus();
+  }
+  $('btn-animations').onclick=$('deck-animations').onclick=showAnimations;
+  $('animation-close').onclick=()=>animationPicker.close();
+  animationPicker.querySelector('.animation-list').onclick=chooseAnimation;
   function summaryTrack(st) {
     const qa=st.closest('.qa');
     if (!qa || summaryOf(S.page)?.id!==qa.dataset.qa) return [];
@@ -3329,6 +3424,7 @@ body.pulling #main .pull-over { outline-style:solid; background:var(--accent-sof
     dock.hidden = !figures.length;
     const fig = nearest(figures,true);
     const iFig = figures.indexOf(fig);
+    highlightAnimation(fig?.querySelector(':scope > .st')?.dataset.key);
     if (dock.hidden) { activeStep = null; return; }
     const mid = scroller.getBoundingClientRect().top + scroller.clientHeight/2;
     const before = iFig >= 0 ? iFig-1 : figures.findLastIndex(f => f.getBoundingClientRect().bottom <= mid);
@@ -3405,7 +3501,7 @@ body.pulling #main .pull-over { outline-style:solid; background:var(--accent-sof
     for (const el of document.querySelectorAll('#main .qa[data-qa]')) {
       const qa = qaById(el.dataset.qa);
       if (!qa) continue;
-      const blocks = arr(qa.blocks).concat(...arr(qa.extra).map(x => arr(x.blocks)));
+      const blocks = answerBlocks(qa);
       for (const src of el.querySelectorAll('.a > [data-block]')) {
         const i = +src.dataset.block, b = blocks[i];
         if (!b) continue;
