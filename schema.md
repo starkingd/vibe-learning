@@ -118,3 +118,7 @@ versions 按保存顺序追加。answers 保存同一条备注中所选回答的
 新生成的总结在 versions 的对应元素上保存 story，值为原生分步图块，含 t、kind、title、alt、svg、steps。每步含 say 和 turns，后者按支线原始问答顺序从 1 计。展示时在原位置展开，原块和锚点不变。
 
 旧版 story 结构为 {title, frames}。frames 为 2 到 6 个画面，每个画面包括 label（阶段）、turns（在来源支线中从 1 开始的问答轮次）、question（本步问题）、note（解说）和 from、via、to（三段图示文字）。生成时校验所有选中轮次均有引用。页面据此生成分步图。没有 story 时按原问答播放。
+
+## 独立整理页
+
+整理页使用一个新 thread。首条问答的 q 是页标题，blocks 是连续的原生分步图。该问答带 synthesis 对象，内含 focus（可选的学习重点）和 pages（用户所选页面的快照索引）。pages 中每项含 id（项目首页用空字符串）、title、answers（回答 ID 列表）。图块的 sources 为从 1 开始的页序号数组，对应 pages。整理页不带原文 anchor，也不复制批注或问题列表。后续追问和标记按普通页面保存。删除来源不影响整理页播放。

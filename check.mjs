@@ -202,6 +202,9 @@ const runner = `<script>
   const steps = [
     () => {
       checkStream();
+      if (!document.getElementById('btn-synthesis')) out.push({where:'汇总新页',kind:'没有汇总入口',detail:''});
+      const sub=window.__testApp.sourcePages('zz-t1').filter(p=>p.selected).map(p=>p.id);
+      if (!sub.includes('zz-t1') || !sub.includes('zz-t2') || sub.includes('')) out.push({where:'汇总新页',kind:'没有正确限定到当前分支',detail:sub.join()});
       const dt=sample().querySelector('.fm-parts dt:last-of-type');
       const part=sample().querySelector('.fm-parts > div:last-child dt');
       if (!dt || !part?.querySelector('.katex .mfrac') || part.scrollWidth>part.clientWidth+2 || part.getBoundingClientRect().right>part.nextElementSibling.getBoundingClientRect().left && part.getBoundingClientRect().bottom>part.nextElementSibling.getBoundingClientRect().top+1) out.push({where:'公式',kind:'符号未渲染或压住释义',detail:''});
@@ -864,6 +867,45 @@ const runner = `<script>
       if (!document.querySelector('#main .qa[data-qa="zz-check"]')) out.push({ where: '删除备注', kind: '删了备注，原来的回答也不见了', detail: '' });
       checkStream('删除备注以后');
     },
+    () => {
+      const $=id=>document.getElementById(id), app=window.__testApp;
+      window.__oldPages=app.S.qas.length;
+      app.S.sample=async (messages,opts)=>{
+        if (opts.tools!==false || !messages[0].content.includes('重点小样')) out.push({where:'汇总新页',kind:'缺少用户重点',detail:''});
+        const steps=[1,2,3].map(n=>({say:'示例'+n}));
+        const svg='<svg viewBox="0 0 600 360">'+steps.map((s,i)=>'<g data-step="'+(i+1)+'"><rect width="40" height="20" y="'+i*80+'"/><g data-say="'+(i+1)+'"><text x="50" y="'+(20+i*80)+'">'+s.say+'</text></g></g>').join('')+'</svg>';
+        const sources=Array.from(document.querySelectorAll('#synth-list input:checked'),(_,i)=>i+1);
+        return {text:[{t:'page',title:'汇总小样'},...[1,2].map(n=>({t:'view',kind:'steps',title:'阶段'+n,alt:'小样',svg,steps,sources}))].map(x=>JSON.stringify(x)).join('\\n')};
+      };
+      app.renderComposer();
+      $('btn-synthesis').click();
+      if (!$('synth').open || !document.querySelector('#synth-list input:checked')) out.push({where:'汇总新页',kind:'没有可用的材料',detail:''});
+      $('synth-focus').value='重点小样';
+      $('synth-go').click();
+    },
+    () => {
+      const $=id=>document.getElementById(id);
+      for(let i=0;i<3;i++) $('synth-next').click();
+      if (!$('synth-preview').textContent.includes('阶段2') || window.__testApp.S.qas.length!==window.__oldPages) out.push({where:'汇总新页',kind:'预览不能跨图或预览已改动原数据',detail:''});
+      $('synth-go').click();
+    },
+    () => {
+      const $=id=>document.getElementById(id), app=window.__testApp;
+      if ($('synth').open || !$('main').querySelector('.summary-head') || $('main').querySelectorAll('.qa').length!==1 || $('rail').querySelector('.card') || app.S.qas.length!==window.__oldPages+1) out.push({where:'汇总新页',kind:'没有生成独立新页',detail:''});
+      if (!document.querySelector('.toc-i.now')?.textContent.includes('汇总小样') || app.sourcePages('').some(p=>p.id===app.S.page && p.selected)) out.push({where:'汇总新页',kind:'目录缺失或默认重复纳入整理页',detail:''});
+      $('btn-deck').click();
+      if (!$('deck-count').textContent.includes('/ 6')) out.push({where:'汇总新页',kind:'演示页数不对',detail:$('deck-count').textContent});
+      $('deck-close').click();
+      const diagrams=$('main').querySelectorAll('.qa .a > .v-steps');
+      diagrams[0].querySelector('.st-dot').click();
+      for(let i=0;i<3;i++) $('step-next').click();
+      if (!$('step-count').textContent.includes('4 / 6')) out.push({where:'汇总新页',kind:'网页不能连续跨图',detail:$('step-count').textContent});
+      $('step-prev').click();
+      if (!$('step-count').textContent.includes('3 / 6')) out.push({where:'汇总新页',kind:'网页不能跨图回退',detail:$('step-count').textContent});
+      $('btn-map').click();
+      if (!document.querySelector('.mblock.cur')?.textContent.includes('汇总小样')) out.push({where:'汇总新页',kind:'地图缺少新页',detail:''});
+      $('map-close').click();
+    },
   ];
   let i = 0;
   function next() {
@@ -884,7 +926,7 @@ const runner = `<script>
 
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'vl-check-'));
 const file = path.join(tmp, 'index.html');
-fs.writeFileSync(file, pageHtml.replace('  // ---------- 启动 ----------','  window.__testApp={S,renderComposer,renderStream};').replace('<div class="app"', () => probe + '\n<div class="app"').replace(/<\/html>\s*$/, runner + '\n</html>\n'));
+fs.writeFileSync(file, pageHtml.replace('  // ---------- 启动 ----------','  window.__testApp={S,renderComposer,renderStream,sourcePages};').replace('<div class="app"', () => probe + '\n<div class="app"').replace(/<\/html>\s*$/, runner + '\n</html>\n'));
 
 let total = 0;
 for (const [label, size] of [['宽屏', '1500,900'], ['中等窗口', '1143,1000'], ['大屏', '2048,1100'], ['手机', '390,844']]) {

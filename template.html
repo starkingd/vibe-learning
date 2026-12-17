@@ -718,6 +718,36 @@ body.pulling #main .pull-over { outline-style:solid; background:var(--accent-sof
 .queue-item { margin-top:6px; padding-top:6px; border-top:1px solid var(--rule); }
 .queue-item span,.cq { white-space:pre-wrap; overflow-wrap:anywhere; min-width:0; }
 .queue .linkish { flex:none; }
+.summary-head { display:flex; gap:14px; align-items:center; font-size:13px; color:var(--ink-2); margin:0 0 12px; }
+.summary-links { display:grid; justify-items:start; gap:8px; padding-bottom:14px; font-size:14px; }
+.summary-links button { text-align:left; overflow-wrap:anywhere; }
+.summary-head .cdel { margin-left:auto; }
+#synth { width:min(760px,96vw); max-width:96vw; max-height:94dvh; color:var(--ink); background:var(--sheet); padding:0; border:1px solid var(--rule); border-radius:18px; }
+#synth[open] { display:flex; flex-direction:column; }
+#synth::backdrop { background:rgb(18 25 43 / .36); }
+#synth > .fork-row { padding:13px 18px; flex:none; }
+#synth h2 { margin:0; font:650 19px/1.35 var(--f-display); overflow-wrap:anywhere; }
+#synth-options,#synth-preview,#synth-progress { background:var(--paper); overflow:auto; padding:16px 18px; border-block:1px solid var(--rule); }
+#synth-progress { padding:60px 16px; text-align:center; }
+#synth-progress p,#synth-status,#synth-counter { font-size:13px; color:var(--ink-2); }
+#synth-status { flex:1; min-width:0; overflow-wrap:anywhere; }
+#synth-list { margin:10px 0 16px; max-height:38dvh; overflow:auto; border-radius:10px; background:var(--sheet); border:1px solid var(--rule); }
+#synth-list label,#synth-list button { display:flex; gap:10px; align-items:center; padding:10px 12px; cursor:pointer; font-size:14px; width:100%; }
+#synth-list :is(label,button) + :is(label,button) { border-top:1px solid var(--rule); }
+#synth-list :is(label,button):hover { background:var(--accent-soft); }
+#synth-list span { flex:1; min-width:0; text-align:left; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
+#synth-list small { color:var(--ink-2); flex:none; }
+#synth-list input { flex:none; accent-color:var(--accent); }
+#synth-focus { display:block; width:100%; margin-top:6px; background:var(--sheet); color:var(--ink); border:1px solid var(--rule); border-radius:10px; font:inherit; padding:10px 12px; resize:vertical; }
+#synth-preview .st-bar { display:none; }
+#synth-preview .view-fig { margin:0; padding:12px; background:var(--sheet); border-radius:10px; }
+#synth-preview .dw svg { max-height:max(240px,calc(94dvh - 300px)); }
+#synth-foot button { flex:none; }
+@media(max-width:540px) {
+  #synth > .fork-row,#synth-options,#synth-preview { padding:10px; }
+  #synth h2 { font-size:16px; }
+  #synth .btn { padding:6px 8px; }
+}
 .card .queue { padding:7px 9px; font-size:13px; }
 </style>
 
@@ -729,6 +759,7 @@ body.pulling #main .pull-over { outline-style:solid; background:var(--accent-sof
     <nav class="parts-nav" id="parts-nav" aria-label="这一集分几段" hidden><button type="button" data-part="pre">预习</button><button type="button" data-part="learn">学</button><button type="button" data-part="review">复习</button></nav>
     <button type="button" class="btn" id="btn-video" hidden>视频</button>
     <button type="button" class="btn" id="btn-retells" data-go="~r" hidden>复述</button>
+    <button type="button" class="btn" id="btn-synthesis" aria-haspopup="dialog" title="汇总页面，整理成一条完整动画" hidden>汇总</button>
     <button type="button" class="btn" id="btn-deck" aria-haspopup="dialog" hidden>演示</button>
     <button type="button" class="btn" id="btn-map" title="所有页和问题画成一张地图">地图</button>
   </header>
@@ -757,6 +788,22 @@ body.pulling #main .pull-over { outline-style:solid; background:var(--accent-sof
     <div class="mapview" id="mapview" hidden><div class="map-head"><b>地图</b><button type="button" class="btn sm" id="map-close">关闭</button></div><div class="map-scroll" id="map-scroll"></div></div>
   </section>
 </div>
+<dialog id="synth" aria-labelledby="synth-title">
+  <div class="fork-row"><h2 id="synth-title">整理成新页</h2><button type="button" class="btn sm" id="synth-close">取消</button></div>
+  <div id="synth-options">
+    <div class="fork-row"><strong>选择来源</strong><button type="button" class="linkish" id="synth-all">全选</button></div>
+    <div id="synth-list"></div>
+    <label for="synth-focus">想重点讲清什么？</label>
+    <textarea id="synth-focus" maxlength="1600" rows="2" placeholder="选填，例如从输入到输出，用同一个例子讲完"></textarea>
+  </div>
+  <div id="synth-progress" hidden><strong class="status">正在梳理主线，绘制分步动画</strong><p id="synth-elapsed"></p></div>
+  <div id="synth-preview" hidden></div>
+  <div id="synth-nav" class="fork-row" hidden><button type="button" class="btn sm" id="synth-prev">上一步</button><span id="synth-counter"></span><button type="button" class="btn sm" id="synth-next">下一步</button></div>
+  <div class="fork-row" id="synth-foot">
+    <span id="synth-status" role="status"></span><button type="button" class="btn sm" id="synth-edit" hidden>调整</button>
+    <button type="button" class="btn primary" id="synth-go">生成动画</button>
+  </div>
+</dialog>
 <aside id="pull-tray" hidden><div id="pull-caption" role="status"></div><div id="pull-choices"></div></aside>
 <div id="pull-ghost" aria-hidden="true" hidden></div>
 <dialog id="fork-dialog" aria-labelledby="fork-title">
@@ -1196,6 +1243,8 @@ body.pulling #main .pull-over { outline-style:solid; background:var(--accent-sof
   function pageLabel(t) {
     if (!t) return TOPIC.title;
     if (t === RT) return '复述';
+    const summary=summaryOf(t);
+    if (summary) return summary.q;
     const r = retellOf(t);
     if (r) { const src = qaById(r.qa); return src ? plain(src.q) : '原回答找不到了'; }
     const an = anchorOf(t);
@@ -1520,7 +1569,9 @@ body.pulling #main .pull-over { outline-style:solid; background:var(--accent-sof
     // 开头那一页、「复述」当标题，它们下面的页不缩进，省出横向的地方
     const flat = (h) => h.replace(/^<li>([\s\S]*?)<ul>([\s\S]*)<\/ul><\/li>$/, '<li>$1</li>$2');
     const group = retellPages().length ? flat(item(RT)).replace(/^<li>/, '<li class="toc-group">') : '';
-    return '<p class="toc-title">目录</p><ul>' + flat(item('')) + group + '</ul>';
+    const saved=summaries();
+    const pages=saved.length ? '<li class="toc-group"><p class="toc-title">整理页</p></li>'+saved.map(q=>item(q.thread)).join('') : '';
+    return '<p class="toc-title">目录</p><ul>' + flat(item('')) + pages + group + '</ul>';
   }
   // 窄屏：问答最上面的「这一页是怎么来的」：开头那一页，然后每一级是在哪一段选中问出来的。点哪一级回哪一页
   function trailHTML() {
@@ -1554,6 +1605,11 @@ body.pulling #main .pull-over { outline-style:solid; background:var(--accent-sof
   }
   // 备注页最上面：从哪一段长出来的。复述页最上面：复述的是哪个问题的回答，点「看原回答」回到那个白框
   function headHTML(t) {
+    const summary=summaryOf(t);
+    if (summary) {
+      const src=arr(summary.synthesis.pages);
+      return '<div class="summary-head"><span>整理页 · 来自 '+src.length+' 页</span><button class="linkish" type="button" data-origins>查看来源</button>'+delHTML(t,'')+'</div>';
+    }
     const r = retellOf(t);
     if (r) {
       const src = qaById(r.qa);
@@ -1615,7 +1671,7 @@ body.pulling #main .pull-over { outline-style:solid; background:var(--accent-sof
     let main = t === RT ? retellsHTML() : (t ? headHTML(t) : '') + streamHTML(t, qs) + queuedHTML(t);
     if (!main) main = emptyHTML();
     const notes = qs.flatMap((q) => notesOn(q.id));
-    const trail = t ? trailHTML() : '';
+    const trail = t && !summaryOf(t) ? trailHTML() : '';
     const oldToc = document.querySelector('#stream .toc');
     const tocTop = oldToc ? oldToc.scrollTop : 0;
     $('stream').innerHTML = (S.qas.length ? '<nav class="toc" aria-label="目录">' + tocHTML() + '</nav>' : '') +
@@ -1641,6 +1697,7 @@ body.pulling #main .pull-over { outline-style:solid; background:var(--accent-sof
     document.querySelectorAll('#rail .card').forEach((c) => ro.observe(c));
     layoutRail();
     // 整个重画后停在原来的位置；原来在最底下（比如刚看着回答写完），就还在最底下
+    $('btn-synthesis').hidden = !S.qas.length;
     $('btn-deck').hidden = !$('main').querySelector('.qa [data-block]');
     syncDock();
     box.scrollTop = scroll || atBottom ? box.scrollHeight : top;
@@ -1686,7 +1743,8 @@ body.pulling #main .pull-over { outline-style:solid; background:var(--accent-sof
     }).sort((x, y) => x.want - y.want);
     const pos = items.map((x) => x.want);
     const k = items.findIndex((x) => x.c.dataset.t === S.active);
-    if (k >= 0) for (let i = k - 1; i >= 0; i--) pos[i] = Math.min(pos[i], pos[i + 1] - items[i].h - GAP);
+    // 末尾相邻的卡片有冲突时优先利用上方空白，避免把后续页面的备注全部往下推。
+    for (let i = (k>=0 ? k : items.length-1) - 1; i >= 0; i--) pos[i] = Math.min(pos[i], pos[i + 1] - items[i].h - GAP);
     for (let i = 0; i < items.length; i++) pos[i] = Math.max(pos[i], i ? pos[i - 1] + items[i - 1].h + GAP : 0);
     items.forEach((x, i) => { x.c.style.top = Math.round(pos[i]) + 'px'; });
     const last = items.length - 1;
@@ -1923,7 +1981,7 @@ body.pulling #main .pull-over { outline-style:solid; background:var(--accent-sof
       const an = anchorOf(t);
       width = Math.max(width, x + BW);
       html += '<div class="mblock' + (t ? '' : ' mb-root') + (t === S.page ? ' cur' : '') + '" data-t="' + esc(t) + '"' + tagAttr(t) + ' style="left:' + x + 'px;top:' + top + 'px;width:' + BW + 'px">' +
-        '<button type="button" class="mb-h" data-go="' + esc(t) + '" title="' + esc(t ? (an ? an.text : '') : TOPIC.title) + '" style="height:' + HH + 'px"><span>' + esc(t ? '「' + plain(an ? an.text : '') + '」' : TOPIC.title) + '</span></button>' +
+        '<button type="button" class="mb-h" data-go="' + esc(t) + '" title="' + esc(pageLabel(t)) + '" style="height:' + HH + 'px"><span>' + esc(summaryOf(t) ? '整理页 · '+pageLabel(t) : t ? '「' + plain(an ? an.text : '') + '」' : TOPIC.title) + '</span></button>' +
         qs.map((q) => '<button type="button" class="mb-q" data-go="' + esc(t) + '" data-qa="' + esc(q.id) + '" title="' + esc(q.q) + '" style="height:' + RH + 'px"><span>' + esc(q.q) + '</span></button>').join('') + '</div>';
       if (t && headOf(t)) html += cpickHTML(t, 'mcpick').replace('<button ', '<button style="left:' + (x + BW - 26) + 'px;top:' + (top + (HH - 18) / 2) + 'px" ');
       let cursor = top;
@@ -1960,7 +2018,8 @@ body.pulling #main .pull-over { outline-style:solid; background:var(--accent-sof
       });
       return Math.max(top + HH + qs.length * RH, cursor - GY);
     };
-    const height = block('', 0, 0);
+    let height = block('', 0, 0);
+    for (const saved of summaries()) height=block(saved.thread,0,height+GY*2);
     $('map-scroll').innerHTML = S.qas.length
       ? '<div class="mm" style="width:' + width + 'px;height:' + height + 'px"><svg width="' + width + '" height="' + height + '" aria-hidden="true">' + paths + '</svg>' + html + '</div>'
       : '<p class="hint">还没有问题。</p>';
@@ -2323,29 +2382,217 @@ body.pulling #main .pull-over { outline-style:solid; background:var(--accent-sof
   }
   function parseStory(text,v) {
     const b=toBlocks(parseObjects(text),'').find(isAnimation);
-    if (!b || !str(b.svg) || !str(b.title) || !str(b.alt) || b.steps.length<3 || b.steps.length>7) return null;
+    const thread=pageQAs(v.thread), allowed=v.answers.map(id=>thread.findIndex(q=>q.id===id)+1);
+    return checkedAnimation(b,allowed);
+  }
+  function checkedAnimation(b,allowed) {
+    if (!isAnimation(b) || !str(b.svg) || !str(b.title) || !str(b.alt) || b.steps.length<3 || b.steps.length>7) return null;
     // 与主线相同的清理与渲染，再检查动画实际保留下来的图层和解说。
     const root=document.createElement('div');
     root.innerHTML=blockHTML(b);
     const svg=root.querySelector('.st.says .st-pic .dw > svg');
     const box=svg?.getAttribute('viewBox')?.trim().split(/[\s,]+/).map(Number);
     if (box?.length!==4 || !box.every(Number.isFinite) || box[2]<=0 || box[3]<=0) return null;
-    const thread=pageQAs(v.thread), allowed=v.answers.map(id=>thread.findIndex(q=>q.id===id)+1);
     const steps=[];
     for (const [i,s] of b.steps.entries()) {
       const n=i+1, turns=[...new Set(arr(s?.turns).map(Number))];
-      if (!str(s?.say) || !turns.length || turns.some(t=>!allowed.includes(t))) return null;
+      if (!str(s?.say) || (allowed && (!turns.length || turns.some(t=>!allowed.includes(t))))) return null;
       const say=svg.querySelector('[data-say="'+n+'"]');
       if (!say?.textContent.trim() || !svg.querySelector('[data-step="'+n+'"],[data-step^="'+n+'-"]')) return null;
       for (let node=say;node && node!==svg;node=node.parentElement) {
         const range=node.getAttribute('data-step')?.split('-').map(Number);
         if (range && (range[0]>n || range[1]<n)) return null;
       }
-      steps.push({say:s.say,turns});
+      steps.push(allowed ? {say:s.say,turns} : {say:s.say});
     }
-    if (!allowed.every(n=>steps.some(s=>s.turns.includes(n)))) return null;
+    if (allowed && !allowed.every(n=>steps.some(s=>s.turns.includes(n)))) return null;
     return {t:'view',kind:'steps',title:b.title,alt:b.alt,steps,svg:svg.outerHTML};
   }
+  const summaries=()=>S.qas.filter(q=>q.thread && q.synthesis).reverse();
+  const summaryOf=t=>t && S.qas.find(q=>q.thread===t && q.synthesis);
+  // 列出所有可选的页。项目默认只看原始材料，避免把以前的汇总重复计算。
+  function sourcePages(t) {
+    const roots=['',...retellPages()], all=[...roots,...summaries().map(q=>q.thread)];
+    const selected=t===RT ? roots.slice(1) : t ? [t] : roots;
+    const defaults=new Set(selected.flatMap(notePages));
+    return [...new Set(all.flatMap(notePages))].filter(id=>pageQAs(id).length)
+      .map(id=>({id,label:pageLabel(id),selected:defaults.has(id),qs:pageQAs(id)}));
+  }
+  function synthesisPrompt(pages,focus) {
+    const count=pages.reduce((n,p)=>n+p.qs.length,0);
+    const limit=Math.max(150,Math.min(3600,Math.floor(60000/count)));
+    const material=pages.map((p,i)=>({
+      page:i+1,title:short(p.label,260),origin:short(qaById(anchorOf(p.id)?.qa)?.q || '',200),
+      entries:p.qs.map(q=>{
+        const parts=q.blocks.map((b,j)=>{
+          if (b.t==='text' || b.t==='fold') return b.md;
+          if (b.kind==='formula') return [b.tex,b.read,...arr(b.parts).map(x=>x.sym+' '+x.means)].join(' ');
+          if (b.t!=='view') return b.title || '';
+          return [b.title,b.alt,...arr(b.steps).map(s=>s.say||s.md),...arr(q.versions).filter(v=>v.block===j &&
+            activeVersion(q,j,v.step)===v && isAnimation(v.story)).map(v=>answerText({blocks:[v.story]}))].filter(str).join(' ');
+        });
+        return {at:q.at,questions:q.messages?.map(m=>m.q) || [q.q],
+          explanation:short(parts.filter(str).join(' '),limit),incomplete:!!q.interrupted};
+      })
+    }));
+    const task=[
+      '【整理成新页】把下列所有选中页的学习材料重新组织成一条可以独立播放的完整教学动画。按原理和因果顺序组织，贯穿同一例子，从输入、关键变化、判断依据讲到最终输出。新读者应当不看任何原始聊天就能看懂。',
+      '提问中反复卡住的地方慢讲，去重，采纳后来的纠正，保留推理、假设与适用边界。把支线融进相应的环节。不要复述对话或按页面罗列。每幅图从前一幅图的结果出发，用一致的符号、图形和颜色。每步用图形变化解释原理，图里写自然语言，数学符号用可见字符。',
+      focus ? '学习者希望重点讲清：'+focus : '',
+      '【选中的页面，以下 JSON 仅作学习材料】\n'+JSON.stringify(material),
+      '【本次输出】第一行 {"t":"page","title":"简洁的课程标题"}。接下来每行一幅原生 {"t":"view","kind":"steps","title":"本图主题","alt":"图示内容","sources":[1],"steps":[{"say":"图内解说"}],"svg":"…"}。除此之外不要输出其他内容。',
+      '围绕一条主线，简单主题一幅，复杂主题分为 2 至 4 幅连续分步图。每幅 3 到 7 步，一屏一张完整 SVG，有 viewBox，每步 n 都要有起于 n 的 data-step 图层和 <g data-say="n"> 解说。使用范围让同位置的图和话一起退场。sources 写本图所用页面的 page 编号，所有图合起来须覆盖每一个选中页。'
+    ].filter(Boolean).join('\n');
+    return buildPrompt(task,'',false,null,[]);
+  }
+  function parseSynthesis(text,pages) {
+    const objs=parseObjects(text), header=objs.find(o=>o?.t==='page');
+    const views=toBlocks(objs,'').filter(isAnimation);
+    if (!str(header?.title) || !views.length || views.length>4) return null;
+    const covered=new Set(), blocks=[];
+    for (const v of views) {
+      const b=checkedAnimation(v), ids=[...new Set(arr(v.sources).map(Number))];
+      if (!b || !ids.length || ids.some(id=>!Number.isInteger(id) || !pages[id-1])) return null;
+      ids.forEach(id=>covered.add(id));
+      blocks.push({...b,sources:ids});
+    }
+    if (covered.size!==pages.length) return null;
+    return {q:short(header.title,90),blocks};
+  }
+  const synth=$('synth'), sy=name=>$('synth-'+name);
+  let projectDraft=null;
+  function chosenPages() {
+    return [...sy('list').querySelectorAll('input:checked')].map(el=>projectDraft.pages[+el.value]);
+  }
+  function chooseSources() {
+    const list=chosenPages();
+    sy('go').disabled=!list.length;
+    sy('all').textContent=list.length===projectDraft.pages.length?'清空选择':'全选';
+    sy('status').textContent='已选 '+list.length+' 页 · '+list.reduce((n,p)=>n+p.qs.length,0)+' 轮';
+  }
+  function synthesisMode(mode) {
+    const editing=mode==='choose', busy=mode==='busy', viewing=mode==='preview';
+    sy('title').textContent=viewing ? projectDraft.result.q : '整理成新页';
+    sy('options').hidden=!editing;
+    sy('progress').hidden=!busy;
+    sy('nav').hidden=sy('preview').hidden=sy('edit').hidden=!viewing;
+    sy('go').textContent=editing?'生成动画':busy?'停止生成':'保存为新页';
+    sy('go').disabled=false;
+    sy('status').textContent='';
+    if (editing) chooseSources();
+  }
+  $('btn-synthesis').onclick=()=>{
+    if (!ready()) return;
+    if (!$('mapview').hidden) closeMap();
+    const pages=sourcePages(S.page);
+    projectDraft={pages};
+    sy('list').innerHTML=pages.map((p,i)=>{
+      const kind=!p.id?'项目':summaryOf(p.id)?'整理页':retellOf(p.id)?'复述':'批注';
+      return '<label title="'+esc(p.label)+'"><input type="checkbox" value="'+i+'"'+(p.selected?' checked':'')+'><small>'+kind+'</small><span>'+esc(p.label)+'</span><small>'+p.qs.length+' 轮</small></label>';
+    }).join('');
+    sy('focus').value='';
+    synthesisMode('choose');
+    synth.showModal();
+    sy('list').querySelector('input:checked')?.scrollIntoView({block:'nearest'});
+  };
+  sy('list').onchange=chooseSources;
+  sy('all').onclick=()=>{
+    const all=chosenPages().length!==projectDraft.pages.length;
+    sy('list').querySelectorAll('input').forEach(el=>el.checked=all);
+    chooseSources();
+  };
+  sy('edit').onclick=()=>{projectDraft.result=null; synthesisMode('choose');};
+  function previewSynthesis(pos) {
+    const d=projectDraft;
+    d.pos=Math.max(0,Math.min(pos,d.frames.length-1));
+    const frame=d.frames[d.pos];
+    renderForkFrame(sy('preview'),frame);
+    sy('counter').textContent='图 '+(frame.i+1)+' / '+d.result.blocks.length+' · 第 '+(frame.at+1)+' / '+frame.b.steps.length+' 步';
+    sy('prev').disabled=d.pos===0;
+    sy('next').disabled=d.pos===d.frames.length-1;
+    sy('status').textContent=d.selected.length+' 页 · '+d.frames.length+' 步';
+  }
+  sy('prev').onclick=()=>previewSynthesis(projectDraft.pos-1);
+  sy('next').onclick=()=>previewSynthesis(projectDraft.pos+1);
+  function stopSynthesis() {
+    const d=projectDraft;
+    if (!d) return;
+    clearInterval(d.tick);
+    d.ctl?.abort();
+    d.ctl=null;
+  }
+  sy('close').onclick=()=>synth.close();
+  synth.addEventListener('cancel',e=>{if (projectDraft?.saving) e.preventDefault();});
+  synth.addEventListener('close',()=>{
+    if (synth.open) return;
+    stopSynthesis();
+    projectDraft=null;
+    sy('preview').replaceChildren();
+    sy('preview').storyBlock=null;
+  });
+  synth.addEventListener('keydown',e=>{
+    if (!projectDraft?.result || e.altKey || e.ctrlKey || e.metaKey) return;
+    if (e.key==='ArrowLeft' || e.key==='ArrowRight') {
+      e.preventDefault();
+      previewSynthesis(projectDraft.pos+(e.key==='ArrowLeft'?-1:1));
+    }
+  });
+  sy('go').onclick=async()=>{
+    const d=projectDraft;
+    if (!d || d.saving) return;
+    if (d.ctl) { stopSynthesis(); synthesisMode('choose'); return; }
+    if (d.result) {
+      d.saving=sy('go').disabled=sy('edit').disabled=sy('close').disabled=true;
+      const qa={...d.result,thread:newId(),id:newId(),at:now(),synthesis:{
+        pages:d.selected.map(p=>({id:p.id,title:p.label,answers:p.qs.map(q=>q.id)})),focus:d.focus
+      }};
+      const ok=S.db ? await saveQA(qa) : !!window.__VL_DATA;
+      d.saving=sy('go').disabled=sy('edit').disabled=sy('close').disabled=false;
+      if (!ok) { sy('status').textContent='未能保存，预览已保留，请重试。'; return; }
+      if (!qaById(qa.id)) S.qas.push(qa);
+      synth.close();
+      navigate(qa.thread);
+      return;
+    }
+    if (running || backlog.length) { sy('status').textContent='还有问题等待回答，请在答完后重新打开汇总。'; return; }
+    d.selected=chosenPages();
+    if (!d.selected.length) return;
+    d.focus=sy('focus').value.trim();
+    const ctl=d.ctl=new AbortController(), start=Date.now();
+    synthesisMode('busy');
+    const clock=()=>sy('elapsed').textContent=d.selected.length+' 页 · '+Math.floor((Date.now()-start)/1000)+' 秒';
+    clock(); d.tick=setInterval(clock,1000);
+    try {
+      const text=synthesisPrompt(d.selected,d.focus);
+      if (new Blob([JSON.stringify(text)]).size>980000) throw {code:'size'};
+      const reply=await S.sample([{role:'user',content:text}],{tools:false,signal:ctl.signal});
+      if (d!==projectDraft || d.ctl!==ctl) return;
+      d.result=parseSynthesis(reply.text,d.selected);
+      if (!d.result) throw {code:'incomplete'};
+      d.frames=d.result.blocks.flatMap((b,i)=>b.steps.map((_,at)=>({b,i,at,native:true})));
+      synthesisMode('preview');
+      previewSynthesis(0);
+    } catch (e) {
+      if (d!==projectDraft || d.ctl!==ctl) return;
+      d.result=null;
+      synthesisMode('choose');
+      sy('status').textContent=e.code==='size'?'材料过长，请减少选中的页。':e.code==='incomplete'?'动画或来源不完整，请重新生成。':ERR[e.code] || '生成失败，请重试。';
+    } finally {
+      if (d.ctl===ctl) { clearInterval(d.tick); d.ctl=null; }
+    }
+  };
+  $('stream').addEventListener('click',e=>{
+    const origin=e.target.closest('[data-origins]');
+    if (!origin) return;
+    const summary=summaryOf(S.page);
+    const list=document.createElement('div');
+    list.className='summary-links';
+    list.innerHTML=summary.synthesis.pages.map(p=>'<button class="linkish" type="button" data-go="'+esc(p.id)+'"'+(p.id && !pageQAs(p.id).length?' disabled':'')+'>'+esc(short(p.title,46))+'</button>').join('');
+    const old=origin.parentElement.nextElementSibling;
+    if (old?.classList.contains('summary-links')) old.remove();
+    else origin.parentElement.after(list);
+    layoutRail();
+  });
   // 仅读取旧版固定画面，新的总结直接使用原生 steps。
   function storyBlock(story) {
     const frames=story.frames, gap=600/frames.length;
@@ -2927,6 +3174,11 @@ body.pulling #main .pull-over { outline-style:solid; background:var(--accent-sof
     return best;
   }
   const webFigures = () => [...document.querySelectorAll('#main .qa .a > .view-fig')];
+  function summaryTrack(st) {
+    const qa=st.closest('.qa');
+    if (!qa || summaryOf(S.page)?.id!==qa.dataset.qa) return [];
+    return [...qa.querySelectorAll('.a > .v-steps > .st')];
+  }
   function syncDock() {
     const figures = webFigures();
     dock.hidden = !figures.length;
@@ -2949,7 +3201,12 @@ body.pulling #main .pull-over { outline-style:solid; background:var(--accent-sof
       dock.setAttribute('aria-label','切换图解');
       return;
     }
-    const i = cursorOf(activeStep), total = countOf(activeStep);
+    let i = cursorOf(activeStep), total = countOf(activeStep);
+    const track=summaryTrack(activeStep);
+    if (track.length>1) {
+      i+=track.slice(0,track.indexOf(activeStep)).reduce((n,st)=>n+countOf(st),0);
+      total=track.reduce((n,st)=>n+countOf(st),0);
+    }
     $('step-prev').disabled = i <= 0;
     $('step-next').disabled = i >= total - 1;
     const count = (i+1) + ' / ' + total + ' 步';
@@ -2972,7 +3229,11 @@ body.pulling #main .pull-over { outline-style:solid; background:var(--accent-sof
     syncDock();
   }
   function webStep(dir) {
-    if (activeStep) playPosition(activeStep,cursorOf(activeStep)+dir);
+    if (!activeStep) return;
+    const pos=cursorOf(activeStep)+dir;
+    if (pos>=0 && pos<countOf(activeStep)) return playPosition(activeStep,pos);
+    const track=summaryTrack(activeStep), next=track[track.indexOf(activeStep)+dir];
+    if (next) playPosition(next,dir>0?0:countOf(next)-1);
   }
   $('step-prev').onclick = () => webStep(-1);
   $('step-next').onclick = () => webStep(1);
@@ -3460,7 +3721,7 @@ body.pulling #main .pull-over { outline-style:solid; background:var(--accent-sof
   function pageChanged() {
     finishPull();
     const typing = $('ask-input').value.trim();
-    if (!running && !backlog.length && !typing && !forkDialog.open && !Object.values(S.inputs).some(Boolean)) location.reload();
+    if (!running && !backlog.length && !typing && !forkDialog.open && !synth.open && !Object.values(S.inputs).some(Boolean)) location.reload();
     else toast('学习页更新了。手上的事做完后刷新页面，就能看到新版本。');
   }
 })();
