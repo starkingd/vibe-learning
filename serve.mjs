@@ -559,7 +559,7 @@ async function ask(req, res, dir) {
   const send = (o) => { if (!res.destroyed && !res.writableEnded) res.write(JSON.stringify(o) + '\n'); };
   const run = runAgent({
     runtime,
-    prompt: flatten(turns)+(useTools ? projectContext(readJson(path.join(dir,'topic.json'))) : ''),
+    prompt: flatten(turns)+(useTools && body.card!==true ? projectContext(readJson(path.join(dir,'topic.json'))) : ''),
     cwd: dir,
     tools: useTools ? 'learn' : 'none',
     onDelta: (d) => send({ delta: d }),

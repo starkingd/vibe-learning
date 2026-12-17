@@ -264,6 +264,52 @@ const runner = `<script>
       if (!dt || !part?.querySelector('.katex .mfrac') || part.scrollWidth>part.clientWidth+2 || part.getBoundingClientRect().right>part.nextElementSibling.getBoundingClientRect().left && part.getBoundingClientRect().bottom>part.nextElementSibling.getBoundingClientRect().top+1) out.push({where:'公式',kind:'符号未渲染或压住释义',detail:part ? '符号宽度 '+part.scrollWidth+'，可用宽度 '+part.clientWidth : '缺少公式符号'});
     },
     () => {
+      const app=window.__testApp, calls=[];
+      window.__parallel=calls;
+      window.__beforeParallel=app.S.qas.slice();
+      app.S.sample=(messages,options)=>new Promise((resolve,reject)=>{
+        calls.push({prompt:messages[0].content,options,resolve});
+        options.signal.addEventListener('abort',()=>reject({code:'cancelled'}));
+      });
+      app.renderComposer();
+      const fail=kind=>out.push({where:'分支并行',kind,detail:''});
+      for (let i=0;i<3;i++) {
+        const st=sample().querySelector('.st.says');
+        st.querySelector('[data-stgo="'+i+'"]').click();
+        st.closest('figure').querySelector('[data-step-ask]').click();
+        const card=document.querySelector('#rail .card.on');
+        if (!card) return fail('不能同时发起多条步骤追问');
+        card.querySelector('textarea').value='独立追问'+i;
+        card.querySelector('.card-send').click();
+      }
+      if (calls.length!==3 || document.querySelectorAll('#rail [data-stop-run]').length!==3) return fail('分支没有独立执行或不能独立停止');
+      calls.forEach((call,i)=>{
+        if (!call.prompt.includes('独立追问'+i) || !call.prompt.includes('第 '+(i+1)+' 步') || call.prompt.includes('独立追问'+((i+1)%3)) || call.prompt.includes('## 现成格式') || !call.options.card) fail('上下文包含其他分支或整份规范');
+        call.options.onText({text:JSON.stringify({t:'text',md:'流式样例'+i})});
+      });
+    },
+    () => {
+      const calls=window.__parallel;
+      if (calls.length!==3) return;
+      const cards=[...document.querySelectorAll('#rail .card')].filter(c=>c.querySelector('[data-stop-run]'));
+      for (const card of cards) {
+        const i=card.querySelector('.cq').textContent.slice(-1);
+        if (!card.textContent.includes('流式样例'+i)) out.push({where:'分支并行',kind:'流式内容串到了其他卡片',detail:i});
+      }
+      cards.find(c=>c.textContent.includes('独立追问1')).querySelector('[data-stop-run]').click();
+      for (const i of [2,0]) calls[i].resolve({text:JSON.stringify({t:'text',md:'独立回答'+i})});
+    },
+    () => {
+      const app=window.__testApp;
+      const saved=app.S.qas.slice(window.__beforeParallel.length);
+      if (saved.length!==2 || saved.some(q=>q.q!=='独立追问'+q.anchor?.step || q.blocks[0]?.md!=='独立回答'+q.anchor?.step)) out.push({where:'分支并行',kind:'停止或乱序完成影响了其他回答',detail:''});
+      document.querySelector('#rail [data-unsend]')?.click();
+      app.S.qas=window.__beforeParallel;
+      app.S.active=null;
+      app.renderStream();
+      sample().querySelector('.st.says [data-stgo="0"]').click();
+    },
+    () => {
       const fail = kind=>out.push({where:'连续追问与总结',kind,detail:''});
       const by=id=>document.getElementById(id);
       const mock=window.__testApp;
@@ -1011,7 +1057,7 @@ let total = 0;
 for (const [label, size] of [['宽屏', '1500,900'], ['中等窗口', '1143,1000'], ['大屏', '2048,1100'], ['手机', '390,844']]) {
   let dom = '';
   try {
-    dom = execFileSync(chrome, ['--headless=new', '--user-data-dir=' + path.join(tmp, 'profile'), '--disable-gpu', '--no-first-run', '--no-default-browser-check', `--window-size=${size}`, '--virtual-time-budget=40000', '--dump-dom', pathToFileURL(file).href],
+    dom = execFileSync(chrome, ['--headless=new', '--user-data-dir=' + path.join(tmp, 'profile'), '--disable-gpu', '--no-first-run', '--no-default-browser-check', `--window-size=${size}`, '--virtual-time-budget=52000', '--dump-dom', pathToFileURL(file).href],
       { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024, stdio: ['ignore', 'pipe', 'ignore'], timeout: 120000 });
   } catch (e) {
     console.error(`${label}：Chrome 没跑完（${e.message.split('\n')[0]}）`);
