@@ -884,6 +884,7 @@ body.pulling #main .pull-over { outline-style:solid; background:var(--accent-sof
         <div class="ask-row">
           <label class="sr" for="ask-input">你的问题</label>
           <textarea id="ask-input" rows="1" placeholder="想到什么就问"></textarea>
+          <button type="button" id="gpt-picker" aria-haspopup="dialog" aria-controls="gpt-dialog" hidden></button>
           <button type="button" class="send stop" id="btn-stop" title="停止回答" aria-label="停止回答" hidden><svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><rect x="5" y="5" width="14" height="14" rx="2.5" fill="currentColor"/></svg></button>
           <button type="submit" class="send" id="btn-send" title="问（Enter）" aria-label="问"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M12 19V5M5.5 11.5 12 5l6.5 6.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
         </div>
@@ -967,6 +968,8 @@ body.pulling #main .pull-over { outline-style:solid; background:var(--accent-sof
 <script src="/_vendor/katex/katex.min.js"></script>
 <script type="application/json" id="topic-data">__TOPIC_JSON__</script>
 <script type="application/json" id="spec-data">__SPEC_JSON__</script>
+<script type="application/json" id="gpt-data">__GPT_JSON__</script>
+<script src="/gpt-picker.js"></script>
 <script>
 (() => {
   'use strict';
@@ -990,6 +993,7 @@ body.pulling #main .pull-over { outline-style:solid; background:var(--accent-sof
   const KINDS = { draw: '图', steps: '一步步的图', tree: '组成', web: '关系', flow: '流程', compare: '对比', cause: '因果', analogy: '类比', layers: '分层', instance: '实物', timeline: '历史', scale: '尺度', formula: '公式' };
   const REL = { contains: '包含', partOf: '属于', isa: '是一种', kind: '它的一种', needs: '依赖', usedBy: '被依赖', causes: '导致', because: '起因', contrast: '对比', extends: '延伸', example: '例子' };
   const ERR = {
+    invalid_gpt: '当前 GPT 模型或强度已不可用，请重新选择或恢复默认。',
     no_cli: '找不到对应的 Agent CLI。请确认启动学习页的 Agent CLI 已安装且在 PATH 中。',
     service_down: '连不上本机服务，它可能关了。在你的 Agent 对话里重新打开 Vibe Learning 后再回来问。',
     rate_limited: '当前 AI 服务较忙，或用量已到上限。过一会儿再试，或在 Agent 里切换模型后重新唤醒学习页。',
@@ -3927,8 +3931,9 @@ body.pulling #main .pull-over { outline-style:solid; background:var(--accent-sof
       let end = null;
       let r;
       try {
-        r = await fetch('api/ask', Object.assign(body('POST', { turns,tools:opts.tools }), { signal: opts.signal }));
+        r = await fetch('api/ask', Object.assign(body('POST', { turns,tools:opts.tools,gpt:window.vlGpt?.() }), { signal: opts.signal }));
       } catch { throw fail(aborted() ? 'cancelled' : 'service_down', { text }); }
+      if (r.status===400 && (await r.json()).error==='invalid_gpt') throw fail('invalid_gpt',{text});
       if (!r.ok || !r.body) throw fail('upstream_error', { text });
       const reader = r.body.getReader();
       const dec = new TextDecoder();
@@ -3983,7 +3988,7 @@ body.pulling #main .pull-over { outline-style:solid; background:var(--accent-sof
   function pageChanged() {
     finishPull();
     const typing = $('ask-input').value.trim();
-    if (!running && !backlog.length && !typing && !forkDialog.open && !synth.open && !document.querySelector('#project-dialog[open]') && !Object.values(S.inputs).some(Boolean)) location.reload();
+    if (!running && !backlog.length && !typing && !forkDialog.open && !synth.open && !document.querySelector('#project-dialog[open],#gpt-dialog[open]') && !Object.values(S.inputs).some(Boolean)) location.reload();
     else toast('学习页更新了。手上的事做完后刷新页面，就能看到新版本。');
   }
 })();

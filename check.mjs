@@ -22,7 +22,11 @@ if (lint.errors.length) {
   process.exit(1);
 }
 // 页面从本机服务的 /_vendor/ 取开源库；这里用 file:// 打开，换成 vendor/ 的文件地址
-const pageHtml = renderTopic(dir)
+const pageHtml = renderTopic(dir, {model:'gpt-test',effort:'high',models:[
+  {id:'gpt-test',levels:['low','high'],defaultEffort:'low'},
+  {id:'gpt-small',levels:['medium'],defaultEffort:'medium'}
+]})
+  .replace('"/gpt-picker.js"', '"' + pathToFileURL(path.join(HERE,'gpt-picker.js')).href + '"')
   .replace('"/project-link.js"', '"' + pathToFileURL(path.join(HERE,'project-link.js')).href + '"')
   .replaceAll('"/_vendor/', '"' + pathToFileURL(path.join(HERE, 'vendor')).href + '/');
 const chrome = process.env.CHROME || [
@@ -205,6 +209,21 @@ const runner = `<script>
     () => {
       checkStream();
       const failStep=kind=>out.push({where:'图内追问',kind,detail:''});
+      const gpt=document.getElementById('gpt-picker');
+      const gptFail=kind=>out.push({where:'GPT 选择',kind,detail:''});
+      if (!gpt || gpt.hidden) gptFail('缺少 GPT 选择');
+      else {
+        gpt.click();
+        const d=document.getElementById('gpt-dialog');
+        const model=d.querySelector('#gpt-model'), effort=d.querySelector('#gpt-effort');
+        if (!d.open || effort.value!=='high') gptFail('未显示默认强度');
+        model.value='gpt-small'; model.dispatchEvent(new Event('change'));
+        if (effort.value!=='medium' || effort.options.length!==1) gptFail('未按模型筛选强度');
+        d.querySelector('[type=submit]').click();
+        if (window.vlGpt?.()?.model!=='gpt-small' || window.vlGpt?.()?.effort!=='medium') gptFail('未应用 GPT 设置');
+        gpt.click(); d.querySelector('[data-default]').click();
+        if (window.vlGpt?.()) gptFail('未恢复默认设置');
+      }
       const askStep=sample().querySelector('.v-steps [data-step-ask]');
       if (!askStep) failStep('缺少步骤追问入口');
       else {

@@ -159,6 +159,7 @@ kbd { font:inherit; }
         <label for="q" hidden>想学什么</label>
         <textarea id="q" rows="2" placeholder="比如，为什么月亮不会掉下来？" autofocus></textarea>
         <div class="actions">
+          <button type="button" id="gpt-picker" aria-haspopup="dialog" aria-controls="gpt-dialog" hidden></button>
           <span class="keyhint" aria-hidden="true"><kbd>Shift</kbd> + <kbd>Enter</kbd> 换行</span>
           <button type="submit" class="send" id="go" title="开始学习（Enter）">开始学习<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12H20M14 6l6 6-6 6"/></svg></button>
         </div>
@@ -244,6 +245,7 @@ kbd { font:inherit; }
 <script defer src="/project-link.js"></script>
 <script src="/_vendor/purify.min.js"></script>
 <script type="application/json" id="home-data">__HOME_JSON__</script>
+<script src="/gpt-picker.js"></script>
 <script>
 (() => {
   'use strict';
@@ -307,8 +309,8 @@ kbd { font:inherit; }
       data.topics = (data.topics || []).filter((t) => t.slug !== slug);
       data.models = (data.models || []).filter((m) => m.slug !== slug);
       say('');
-    } catch {
-      say(location.protocol === 'file:' ? '没连上本机服务。' : '没删掉，再试一次。');
+    } catch (e) {
+      say(e.message==='invalid_gpt' ? '请重新选择可用的 GPT 模型和强度，或恢复默认。' : location.protocol === 'file:' ? '没连上本机服务。' : '没删掉，再试一次。');
     }
     deleting.delete(slug);
     render();
@@ -378,7 +380,7 @@ kbd { font:inherit; }
       return;
     }
     $('rt-note').hidden = false;
-    const label=[rt.label,rt.model].filter(Boolean).join(' · ');
+    const label=[rt.label,$('gpt-picker').hidden ? rt.model : ''].filter(Boolean).join(' · ');
     $('rt-note').innerHTML='<span>'+esc(label)+'</span>';
     $('rt-note').title=label;
   }
@@ -448,12 +450,12 @@ kbd { font:inherit; }
     $('go').disabled = true;
     say('');
     try {
-      const r = await fetch('/api/new', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ q: text }) });
+      const r = await fetch('/api/new', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ q: text, gpt:window.vlGpt?.() }) });
       const j = await r.json();
       if (!r.ok || !j.slug) throw new Error(j.error || 'new');
       location.href = '/' + encodeURIComponent(j.slug) + '/?ask=' + encodeURIComponent(text);
-    } catch {
-      say(location.protocol === 'file:' ? '没连上本机服务。' : '没开成，再试一次。');
+    } catch (e) {
+      say(e.message==='invalid_gpt' ? '请重新选择可用的 GPT 模型和强度，或恢复默认。' : location.protocol === 'file:' ? '没连上本机服务。' : '没开成，再试一次。');
       busy = false;
       $('go').disabled = false;
     }
@@ -465,7 +467,7 @@ kbd { font:inherit; }
     try {
       const r = await fetch('/api/home', { cache: 'no-store' });
       const j = await r.json();
-      if (j.page !== data.page && !q.value.trim() && !busy && !document.querySelector('#project-dialog[open]')) { location.reload(); return; }
+      if (j.page !== data.page && !q.value.trim() && !busy && !document.querySelector('#project-dialog[open],#gpt-dialog[open]')) { location.reload(); return; }
       data = Object.assign(j, data.course ? { course: data.course } : {});
       render();
       renderRuntime();
