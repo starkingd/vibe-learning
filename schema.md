@@ -115,4 +115,6 @@ versions 按保存顺序追加。answers 保存同一条备注中所选回答的
 
 如果多条提问由同一次生成回答，问答可带 messages 数组，元素为 {q, at}。q 为每条原文，at 为发送时间。问答顶层的 q 仍为按顺序用换行连接的文本，便于旧页面读取。生成前的队列仅存于当前标签页。
 
-总结版在 versions 的对应元素上另存 story，结构为 {title, frames}。frames 为 2 到 6 个画面，每个画面包括 label（阶段）、turns（在来源支线中从 1 开始的问答轮次）、question（本步问题）、note（解说）和 from、via、to（三段图示文字）。生成时校验所有选中轮次均有引用。页面据此生成分步图。没有 story 时按原问答播放。
+新生成的总结在 versions 的对应元素上保存 story，值为原生分步图块，含 t、kind、title、alt、svg、steps。每步含 say 和 turns，后者按支线原始问答顺序从 1 计。展示时在原位置展开，原块和锚点不变。
+
+旧版 story 结构为 {title, frames}。frames 为 2 到 6 个画面，每个画面包括 label（阶段）、turns（在来源支线中从 1 开始的问答轮次）、question（本步问题）、note（解说）和 from、via、to（三段图示文字）。生成时校验所有选中轮次均有引用。页面据此生成分步图。没有 story 时按原问答播放。

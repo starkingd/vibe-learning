@@ -56,7 +56,7 @@ const fixture = {
     { t: 'view', kind: 'instance', title: '设置', rows: [{ label: '端口', value: '8080' }, { label: '一个很长的值', value: 'http://127.0.0.1:8080/index.html?some=very-long-query-string-to-test-wrapping' }] },
     { t: 'view', kind: 'timeline', events: [{ when: '2016-02', what: '事件', note: '说明' }, { when: '2020-11', what: '事件二' }] },
     { t: 'view', kind: 'scale', unit: '毫秒', log: true, items: [{ name: '本机', value: 0.1 }, { name: '同城', value: 5 }, { name: '另一个大洲的服务器', value: 180 }] },
-    { t: 'view', kind: 'formula', tex: 'E = mc^2', parts: [{ sym: 'E', means: '能量' }, { sym: 'c', means: '光速' }], read: '能量等于质量乘以光速的平方。' },
+    { t: 'view', kind: 'formula', tex: 'E = mc^2', parts: [{ sym: 'E', means: '能量' }, { sym: 'c', means: '光速' }, {sym:'\\frac{\\mathbf{x}^{\\mathsf T}\\mathbf{u}}{\\mathbf{u}^{\\mathsf T}\\mathbf{u}}\\mathbf{u}',means:'沿这个方向的投影分量'}], read: '能量等于质量乘以光速的平方。' },
     { t: 'saved', path: 'files/样例.md', note: '说明' },
     // 一步步的图、截图、折叠块（课程里用的）
     { t: 'view', kind: 'steps', title: '一步步', alt: '两步', steps: [{ svg: '<svg viewBox="0 0 720 120"><rect x="20" y="20" width="200" height="80" rx="10" style="fill:var(--accent-soft)"/><text x="120" y="66" text-anchor="middle">第一步</text></svg>', md: '第一步的说明' }, { svg: '<svg viewBox="0 0 720 120"><rect x="260" y="20" width="200" height="80" rx="10" style="fill:var(--marker)"/><text x="360" y="66" text-anchor="middle">第二步</text></svg>', md: '第二步的说明，长一点，看看会不会撑出框。' }] },
@@ -200,7 +200,12 @@ const runner = `<script>
     if (pageOf(cardSays()) !== 1) out.push({ where: '边讲边画', kind: when + '，侧栏卡片里的一步步的图跳回了第 ' + (pageOf(cardSays()) + 1) + ' 页', detail: '' });
   };
   const steps = [
-    () => checkStream(),
+    () => {
+      checkStream();
+      const dt=sample().querySelector('.fm-parts dt:last-of-type');
+      const part=sample().querySelector('.fm-parts > div:last-child dt');
+      if (!dt || !part?.querySelector('.katex .mfrac') || part.scrollWidth>part.clientWidth+2 || part.getBoundingClientRect().right>part.nextElementSibling.getBoundingClientRect().left && part.getBoundingClientRect().bottom>part.nextElementSibling.getBoundingClientRect().top+1) out.push({where:'公式',kind:'符号未渲染或压住释义',detail:''});
+    },
     () => {
       const fail = kind=>out.push({where:'连续追问与总结',kind,detail:''});
       const by=id=>document.getElementById(id);
@@ -245,17 +250,24 @@ const runner = `<script>
       by('story').click();
       const c=calls.at(-1);
       if (c.options.tools!==false || !c.content.includes('在备注里追问')) out.push({where:'拓展过程',kind:'缺少来源',detail:''});
-      const frame=(n)=>({turns:[n],label:'阶段'+n,question:'追问'+n,note:'关键转折'+n,from:'出发点',via:'推导',to:'结论'});
-      c.resolve({text:JSON.stringify({title:'回顾',frames:[frame(1),frame(2)]})});
+      if (!c.content.includes('【回答格式】') || !c.content.includes('原动画原文') || !c.content.includes('data-say')) out.push({where:'拓展过程',kind:'没有使用原图和原版回答规范',detail:''});
+      const steps=[1,2,3].map(n=>({say:'关键转折'+n,turns:[Math.min(n,2)]}));
+      const svg='<svg viewBox="0 0 600 360">'+steps.map((s,i)=>'<g data-step="'+(i+1)+'"><circle cx="50" cy="'+(40+90*i)+'" r="20"/><g data-say="'+(i+1)+'"><text x="100" y="'+(40+90*i)+'">'+s.say+'</text></g></g>').join('')+'</svg>';
+      c.resolve({text:JSON.stringify({t:'view',kind:'steps',title:'回顾',alt:'三个圆',steps,svg})});
     },
     () => {
       const by=id=>document.getElementById('fork-'+id);
       const mock=window.__testApp;
       by('next').click();
-      if (!by('preview').querySelector('.st-frame.on')?.textContent.includes('关键转折2') || by('save').disabled) out.push({where:'拓展过程',kind:'总结动画没有正常翻页',detail:''});
+      if (!by('preview').querySelector('.st.says [data-say="2"]:not(.st-off)')?.textContent.includes('关键转折2') || by('save').disabled) out.push({where:'拓展过程',kind:'总结动画没有正常翻页',detail:''});
       const original=mock.S.qas.find(q=>q.id==='zz-check'), blocks=JSON.stringify(original.blocks);
       by('save').click();
-      if (original.versions?.at(-1)?.story?.frames?.length!==2 || !sample().querySelector('.fork-pane')?.textContent.includes('关键转折1') || JSON.stringify(original.blocks)!==blocks) out.push({where:'拓展过程',kind:'未正确保存并播放总结，或改动了原图',detail:''});
+      const pic=sample().querySelector('.st > .st-pic.native-story'), root=pic?.closest('.st');
+      if (original.versions?.at(-1)?.story?.steps?.length!==3 || !pic?.querySelector('[data-say="1"]:not(.st-off)') || sample().querySelector('.fork-pane') || JSON.stringify(original.blocks)!==blocks) out.push({where:'拓展过程',kind:'总结没有接进原动画，或改动了原图',detail:''});
+      if (root) {
+        root.querySelectorAll('.st-dot')[root.cursor+1].click();
+        if (pic!==root.querySelector('.native-story') || !pic.querySelector('[data-say="1"].st-said') || !pic.querySelector('[data-step="3"].st-off')) out.push({where:'拓展过程',kind:'翻页时没有复用原图或图层状态错误',detail:''});
+      }
       sample().querySelector('[data-restore]')?.click();
       if (sample().querySelector('.fork-pane') || Object.keys(original.picks || {}).length) out.push({where:'拓展过程',kind:'无法恢复原图',detail:''});
       delete original.versions;
@@ -471,7 +483,7 @@ const runner = `<script>
       const cm = sample().querySelector('.cm[data-t="zz-t1"]');
       const card = document.querySelector('#rail .card[data-t="zz-t1"]');
       if (!cm || !card) { out.push({ where: '开头那页', kind: '备注没显示', detail: (cm ? '' : '原文没划线 ') + (card ? '' : '侧栏没卡片') }); return; }
-      if (wide() && Math.abs(card.getBoundingClientRect().top - cm.getBoundingClientRect().top) > 60) out.push({ where: '开头那页', kind: '备注卡片没对齐引用的那段', detail: '' });
+      if (wide() && Math.abs(card.getBoundingClientRect().top - cm.getBoundingClientRect().top) > 60) out.push({ where: '开头那页', kind: '备注卡片没对齐引用的那段', detail: [cm,card,...document.querySelectorAll('#rail .card')].map(x=>[x.dataset.t,Math.round(x.getBoundingClientRect().top),x.offsetHeight].join('/')).join(' ') });
       if (cardsOverlap()) out.push({ where: '开头那页', kind: '备注卡片叠在一起', detail: '' });
       cm.click();
     },
