@@ -18,7 +18,7 @@ export function toolStatus(name, input) {
     return t.length > 40 ? t.slice(0, 40) + '…' : t;
   };
 
-  if (['read', 'read_file', 'view_file'].includes(n)) return '在读 ' + (base(fileArg) || '文件');
+  if (['read', 'read_file', 'view_file', 'read_source'].includes(n)) return '在读 ' + (base(fileArg) || '文件');
   if (['grep', 'grep_search'].includes(n)) return '在搜「' + cut(i.pattern || i.Query || i.query) + '」';
   if (['glob', 'find_by_name', 'list_dir'].includes(n)) return '在找文件 ' + cut(i.pattern || i.Pattern || base(fileArg));
   if (['websearch', 'search_web', 'web_search'].includes(n)) return '在网上搜「' + cut(i.query || i.Query) + '」';
@@ -58,11 +58,11 @@ export function spawnOptions(bin, cwd, env) {
 }
 
 // 为不支持独立 --system-prompt 的 CLI 拼接系统指令与权限约束
-export function wrapPromptWithScope(prompt, { agentLabel, tools, readAnywhere }) {
+export function wrapPromptWithScope(prompt, { agentLabel, tools, readAnywhere, managedScope }) {
   const hasTools = tools === 'learn' || tools === 'research';
   const scopeNote = !hasTools
     ? '\n\n本次不要调用任何工具，直接按要求输出。'
-    : (!readAnywhere ? narrowScopeNote(agentLabel) : '') + (tools === 'learn'
+    : (!managedScope && !readAnywhere ? narrowScopeNote(agentLabel) : '') + (tools === 'learn'
       ? '\n\n只能往当前目录的 files/ 里保存文件，不要修改 topic.json 或 data/，不要执行终端命令。'
       : '\n\n本次只需调研并输出 JSON，不要修改或创建任何文件，不要执行终端命令。');
   return SYSTEM_PROMPT + scopeNote + '\n\n' + prompt;

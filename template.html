@@ -800,6 +800,31 @@ body.pulling #main .pull-over { outline-style:solid; background:var(--accent-sof
 #step-dock output,.deck-nav output { color:var(--accent); }
 #deck-body .vt { color:var(--accent); }
 .ask-row { background:var(--sheet); box-shadow:var(--shadow); }
+.ask-row:has(#access-btn:not([hidden])) { flex-wrap:wrap; gap:4px 7px; padding:7px 8px 7px 14px }
+.ask-row:has(#access-btn:not([hidden])) #ask-input { flex:1 0 100%; padding:3px 0 }
+#access-btn,#access-add { display:flex;align-items:center;justify-content:center;gap:5px;flex:none;background:none;color:var(--ink-2);height:34px;border:0;border-radius:9px;font-size:13px;cursor:pointer }
+#access-btn[hidden],#access-add[hidden] { display:none }
+#access-btn { margin-right:auto;padding:0 6px }
+#access-add { width:30px;margin-left:-5px;font-size:21px }
+#access-btn[data-mode=full],#access-dialog [value=full] + span { color:var(--r-causes) }
+#access-btn:hover,#access-add:hover { background:var(--paper) }
+#access-dialog { width:min(458px,94vw); padding:20px; border:1px solid var(--rule); border-radius:20px; color:var(--ink); background:var(--sheet); box-shadow:0 24px 80px #14254230; font-size:14px; line-height:1.55 }
+#access-dialog::backdrop { background:#14244155; backdrop-filter:blur(3px) }
+#access-dialog header { font-size:18px; font-weight:650 }
+#access-dialog label { display:flex;align-items:center;gap:10px;padding:9px;border:1px solid var(--rule);border-radius:12px;margin:7px 0;cursor:pointer;overflow-wrap:anywhere }
+#access-dialog label:has(input:checked) { border-color:var(--accent);background:color-mix(in srgb,var(--accent) 6%,var(--sheet)) }
+#access-dialog input { accent-color:var(--accent);flex:none }
+#access-dialog input:focus-visible { border-radius:50% }
+#access-dialog small,#access-dialog p,#access-dialog summary,#access-dialog li,#access-dialog .roots label { display:block;font-size:13px;color:var(--ink-2);overflow-wrap:anywhere }
+#access-dialog .roots label { display:flex;padding:5px;border:0 }
+#access-dialog .roots,#access-dialog ol { max-height:16vh;overflow:auto }
+#access-dialog ol { padding-left:0 }
+#access-dialog li { padding:5px 0 }
+#access-dialog p { margin:9px 0 }
+#access-dialog summary { cursor:pointer;display:list-item }
+#access-dialog footer { display:flex;justify-content:flex-end;gap:10px;margin-top:16px }
+#access-dialog [role=alert] { color:var(--r-contrast) }
+@media(max-width:420px) { #access-btn {padding:0 2px;font-size:12px} .ask-row:has(#access-btn:not([hidden])) {column-gap:3px} }
 .rail .card { border-radius:16px; box-shadow:var(--shadow); padding:13px; }
 .rail .card.on { border-color:var(--accent); box-shadow:0 0 0 3px var(--accent-soft),var(--shadow); }
 .branch-head { margin-bottom:10px; font-size:13px; color:var(--accent); }
@@ -891,6 +916,8 @@ body.pulling #main .pull-over { outline-style:solid; background:var(--accent-sof
         <div class="ask-row">
           <label class="sr" for="ask-input">你的问题</label>
           <textarea id="ask-input" rows="1" placeholder="想到什么就问"></textarea>
+          <button type="button" id="access-add" aria-label="连接本地项目" title="连接本地项目" hidden>+</button>
+          <button type="button" id="access-btn" aria-haspopup="dialog" aria-controls="access-dialog" hidden><span></span><svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="m2 4 4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.5"/></svg></button>
           <button type="button" id="gpt-picker" aria-haspopup="dialog" aria-controls="gpt-dialog" hidden></button>
           <button type="button" class="send stop" id="btn-stop" title="停止回答" aria-label="停止回答" hidden><svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><rect x="5" y="5" width="14" height="14" rx="2.5" fill="currentColor"/></svg></button>
           <button type="submit" class="send" id="btn-send" title="问（Enter）" aria-label="问"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M12 19V5M5.5 11.5 12 5l6.5 6.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
@@ -977,6 +1004,7 @@ body.pulling #main .pull-over { outline-style:solid; background:var(--accent-sof
 <script type="application/json" id="spec-data">__SPEC_JSON__</script>
 <script type="application/json" id="gpt-data">__GPT_JSON__</script>
 <script src="/gpt-picker.js"></script>
+<script src="/source-access.js"></script>
 <script>
 (() => {
   'use strict';
@@ -3996,6 +4024,7 @@ body.pulling #main .pull-over { outline-style:solid; background:var(--accent-sof
       .then((first) => (first && first.docs ? makeService(first) : null), () => null);
   }
   function makeService(first) {
+    window.vlAccess?.(first.access);
     const q = encodeURIComponent;
     const fail = (code, extra) => Object.assign(new Error(code), { code }, extra);
     const body = (method, data) => ({ method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) });
@@ -4025,6 +4054,7 @@ body.pulling #main .pull-over { outline-style:solid; background:var(--accent-sof
       polling = true;
       try {
         const r = await call('api/rev');
+        window.vlAccess?.(r.access);
         revs = r.docs || {};
         if (r.page !== page) { page = r.page; pageChanged(); }
         if (r.topic !== topicRev) { topicRev = r.topic; topicChanged(); }
@@ -4106,7 +4136,7 @@ body.pulling #main .pull-over { outline-style:solid; background:var(--accent-sof
   function pageChanged() {
     finishPull();
     const typing = $('ask-input').value.trim();
-    if (!running.size && !backlog.length && !typing && !forkDialog.open && !synth.open && !document.querySelector('#project-dialog[open],#gpt-dialog[open]') && !Object.values(S.inputs).some(Boolean)) location.reload();
+    if (!running.size && !backlog.length && !typing && !forkDialog.open && !synth.open && !document.querySelector('#project-dialog[open],#gpt-dialog[open],#access-dialog[open]') && !Object.values(S.inputs).some(Boolean)) location.reload();
     else toast('学习页更新了。手上的事做完后刷新页面，就能看到新版本。');
   }
 })();

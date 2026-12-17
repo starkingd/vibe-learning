@@ -26,6 +26,7 @@ const pageHtml = renderTopic(dir, {model:'gpt-test',effort:'high',models:[
   {id:'gpt-test',levels:['low','high'],defaultEffort:'low'},
   {id:'gpt-small',levels:['medium'],defaultEffort:'medium'}
 ]})
+  .replace('"/source-access.js"', '"' + pathToFileURL(path.join(HERE,'source-access.js')).href + '"')
   .replace('"/gpt-picker.js"', '"' + pathToFileURL(path.join(HERE,'gpt-picker.js')).href + '"')
   .replace('"/project-link.js"', '"' + pathToFileURL(path.join(HERE,'project-link.js')).href + '"')
   .replaceAll('"/_vendor/', '"' + pathToFileURL(path.join(HERE, 'vendor')).href + '/');
@@ -210,6 +211,18 @@ const runner = `<script>
     () => {
       checkStream();
       const failStep=kind=>out.push({where:'图内追问',kind,detail:''});
+      const access=document.getElementById('access-btn');
+      if (!access || !window.vlAccess) failStep('缺少源码权限入口');
+      else {
+        window.vlAccess('full');
+        if (access.hidden || !access.textContent.includes('完全访问')) failStep('未显示完全访问');
+        access.click();
+        const dialog=document.getElementById('access-dialog');
+        if (!dialog?.open || dialog.querySelectorAll('input[type=radio]').length!==3) failStep('权限菜单不完整');
+        dialog?.querySelector('input[value=off]')?.click();
+        dialog?.querySelector('[data-cancel]')?.click();
+        if (dialog?.open || !access.textContent.includes('完全访问')) failStep('取消时误改了权限');
+      }
       const gpt=document.getElementById('gpt-picker');
       const gptFail=kind=>out.push({where:'GPT 选择',kind,detail:''});
       if (!gpt || gpt.hidden) gptFail('缺少 GPT 选择');

@@ -10,7 +10,7 @@
   dialog.innerHTML='<form><header><strong id="link-title">连接本地项目</strong><button type="button" class="dismiss" aria-label="关闭">×</button></header>'+
     '<div class="linked"></div><label for="folder-path">项目文件夹</label>'+
     '<div class="path-row"><input id="folder-path" required autocomplete="off" spellcheck="false" placeholder="粘贴文件夹的完整路径"><button type="button" class="pick">选择文件夹</button></div>'+
-    '<p>连接只保存路径。提问时，当前 Agent 会收到部分顶层文件名和 README 摘录，并可能读取项目文件。请选择适合分享的目录。</p>'+
+    '<p>连接时只保存路径。提问时，项目文件名和内容片段可能发给当前模型。请选择适合分享的目录。</p>'+
     '<div class="result" role="status"></div><footer><button type="button" class="cancel">取消</button><button type="submit" class="confirm">'+(home?'连接并打开':'连接到本页')+'</button></footer></form>';
   document.body.append(dialog);
   const css=document.createElement('style');

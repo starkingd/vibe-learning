@@ -6,10 +6,9 @@
 //   node serve.mjs run        在前台运行（看日志、调试用）
 // 每个学习项目在数据目录下的 <项目>/ 里：topic.json 是项目本身，data/qa/ 是问答（一问一个 JSON 文件），
 // files/ 是页面上的 AI 存下的资料。
-// 页面里提问，走这台电脑上 Claude Code 的登录（claude -p），花的是它的额度。
-// 它能上网查；只读得到这个项目的文件夹和 topic.json 里 sources 写的路径（数据目录的 settings.json 里
-// readAnywhere 为 true 时，整台电脑都读得到）；只能往这个项目的 files/ 里写，不能运行命令。
+// 页面提问使用本机配置的 CLI。Codex 的按需源码读取由本服务校验每个学习项目的授权。
 import http from 'node:http';
+import { createReader } from './source-access.mjs';
 import fs from 'node:fs';
 import { projectPath, projectSource, projectContext, sameFolder, chooseDirectory } from './local-project.mjs';
 import path from 'node:path';
@@ -23,6 +22,8 @@ import { openBrowser, spawnDetached, stopProcess, renameSyncWithRetry, renameAsy
 const CLI = parseCliArgs(process.argv.slice(2));
 const RUNTIME = resolveRuntime({ env: process.env, overrides: CLI });
 const ROOT = RUNTIME.root;
+const reader = createReader();
+const codex = RUNTIME.info.id==='codex';
 const PORT = resolvePort({ explicitPort: CLI.port, env: process.env });
 const HOST = '127.0.0.1';
 const BASE = `http://${HOST}:${PORT}`;
@@ -34,7 +35,7 @@ const APP = 'vibe-learning';
 const OLD_APPS = ['visual-learning'];
 // 服务自己的代码改过，或启动它的 Agent / 模型 / 数据目录变了，就平滑重启服务
 const CODE_FILES = [
-  'serve.mjs', 'render.mjs', 'config.mjs', 'platform.mjs', 'local-project.mjs', 'project-link.js', 'gpt-options.mjs', 'gpt-picker.js',
+  'serve.mjs', 'render.mjs', 'config.mjs', 'platform.mjs', 'local-project.mjs', 'project-link.js', 'gpt-options.mjs', 'gpt-picker.js', 'source-access.mjs', 'source-access.js',
   'adapters/index.mjs', 'adapters/common.mjs',
   'adapters/claude.mjs', 'adapters/agy.mjs',
   'adapters/codex.mjs', 'adapters/gemini.mjs', 'adapters/opencode.mjs',
@@ -157,6 +158,7 @@ function serve() {
 async function handle(req, res) {
   // 只认本机地址，挡住借别的网站或 DNS 重绑定来调这个服务
   if (!ALLOWED_HOSTS.includes(req.headers.host)) return json(res, 403, { error: 'host' });
+  if (req.url==='/_source') return handleReader(req,res);
   if (req.method !== 'GET') {
     if (!ALLOWED_HOSTS.some((h) => req.headers.origin === 'http://' + h)) return json(res, 403, { error: 'origin' });
     if (req.method !== 'DELETE' && !String(req.headers['content-type'] ?? '').startsWith('application/json')) return json(res, 415, { error: 'type' });
@@ -188,7 +190,7 @@ async function handle(req, res) {
     try { id = decodeURIComponent(parts[1]); } catch { return json(res, 400, { error: 'path' }); }
     return html(res, homePage(id));
   }
-  if (['/project-link.js','/gpt-picker.js'].includes(url.pathname) && req.method==='GET') {
+  if (['/project-link.js','/gpt-picker.js','/source-access.js'].includes(url.pathname) && req.method==='GET') {
     res.writeHead(200,{'Content-Type':'text/javascript; charset=utf-8','Cache-Control':'no-store'});
     return res.end(fs.readFileSync(path.join(HERE,url.pathname.slice(1))));
   }
@@ -221,6 +223,9 @@ async function handle(req, res) {
   switch (`${req.method} ${parts[2]}`) {
     case 'POST connect':
       return connectProject(req,res,slug);
+    case 'GET access':
+    case 'POST access':
+      return sourceSettings(req,res,dir);
     case 'GET rev':
       return json(res, 200, rev(dir));
     case 'GET topic':
@@ -308,9 +313,13 @@ async function connectProject(req,res,slug) {
     } else if (!sources.some(s=>sameFolder(s?.path,dir))) {
       if (sources.filter(s=>s?.path).length>=8) return json(res,409,{error:'limit'});
       sources.push(projectSource(dir));
-    } else return json(res,200,{slug,topic,reused:true});
+    } else {
+      if (codex) updateLink(path.dirname(file),dir,false);
+      return json(res,200,{slug,topic,reused:true});
+    }
     topic.sources=sources;
     writeJson(file,topic);
+    if (codex) updateLink(path.dirname(file),remove?body.path:dir,remove);
     return json(res,200,{slug,topic});
   }
   if (remove) return json(res,400,{error:'folder'});
@@ -318,7 +327,10 @@ async function connectProject(req,res,slug) {
     if (!SLUG.test(id)) continue;
     const candidate=readJson(path.join(ROOT,id,'topic.json'));
     if (candidate && !candidate.course && Array.isArray(candidate.sources) &&
-        candidate.sources.some(s=>sameFolder(s?.path,dir))) return json(res,200,{slug:id,reused:true});
+        candidate.sources.some(s=>sameFolder(s?.path,dir))) {
+      if (codex) updateLink(path.join(ROOT,id),dir,false);
+      return json(res,200,{slug:id,reused:true});
+    }
   }
   do slug=Date.now().toString(36)+Math.random().toString(36).slice(2,6);
   while(fs.existsSync(path.join(ROOT,slug)));
@@ -328,6 +340,7 @@ async function connectProject(req,res,slug) {
     starters:['画出这个项目从输入到输出的完整流程','从哪里读起？按顺序介绍关键文件','用一个例子讲清核心模块如何协作']};
   fs.mkdirSync(path.join(dest,'files'),{recursive:true});
   writeJson(path.join(dest,'topic.json'),topic);
+  if (codex) updateLink(dest,dir,false);
   return json(res,200,{slug});
 }
 
@@ -379,6 +392,8 @@ async function deleteTopic(res, slug) {
   const to = path.join(ROOT, '_deleted', stamp + '-' + slug);
   fs.mkdirSync(path.dirname(to), { recursive: true });
   await renameAsyncWithRetry(dir, to);
+  reader.revoke(dir);
+  fs.rmSync(accessFile(dir),{force:true});
   console.log(new Date().toISOString(), '删了项目', slug, '→', path.relative(ROOT, to));
   return json(res, 200, { ok: true });
 }
@@ -532,10 +547,63 @@ function sendVideo(req, res, dir) {
 }
 
 // 页面每两秒问一次：页面代码、项目本身（topic.json）、每份问答、资料目录各自的变化。变了的才重新取
+// 授权记录独立于模型可写的学习目录。topic.json 的资料路径只作候选，不能自行扩大授权范围。
+const accessFile=dir=>path.join(ROOT,'_access',path.basename(dir)+'.json');
+const modes=['off','project','full'];
+function settings(dir) {
+  const saved=readJson(accessFile(dir));
+  return {mode:modes.includes(saved?.mode)?saved.mode:'project', roots:Array.isArray(saved?.roots)?saved.roots:[]};
+}
+function candidates(dir) {
+  const list=readJson(path.join(dir,'topic.json'))?.sources;
+  return Array.isArray(list)?[...new Set(list.map(s=>s?.path).filter(p=>typeof p==='string' && path.isAbsolute(p)))]:[];
+}
+function updateLink(dir,folder,remove) {
+  const state=settings(dir);
+  state.roots=state.roots.filter(p=>p!==folder);
+  if (!remove) state.roots.push(folder);
+  writeJson(accessFile(dir),state);
+  if (remove) reader.revoke(dir);
+}
+async function sourceSettings(req,res,dir) {
+  if (!codex) return json(res,404,{error:'not_found'});
+  const body=req.method==='POST' ? await readBody(req,res) : null;
+  if (body===undefined) return;
+  const paths=candidates(dir), state=settings(dir);
+  if (req.method==='POST') {
+    if (!modes.includes(body?.mode) || body.confirm!==true) return json(res,400,{error:'consent'});
+    const previous=JSON.stringify(state);
+    if (body.mode==='project') {
+      if (!Array.isArray(body.roots) || !body.roots.every(p=>paths.includes(p))) return json(res,409,{error:'changed'});
+      state.roots=paths.filter(p=>body.roots.includes(p));
+    }
+    state.mode=body.mode;
+    if (JSON.stringify(state)!==previous) {
+      writeJson(accessFile(dir),state);
+      reader.revoke(dir);
+    }
+  }
+  return json(res,200,{...state,paths,history:reader.history(dir)});
+}
+
+// 只供当前回答的 CLI 使用。浏览器里的脚本既拿不到临时凭证，也不能从这里取文件。
+async function handleReader(req,res) {
+  const token=req.headers.authorization?.match(/^Bearer ([a-f0-9]{64})$/)?.[1];
+  if (req.headers.origin || !reader.valid(token)) return json(res,403,{error:'denied'});
+  if (req.method!=='POST') { res.writeHead(405,{Allow:'POST'}); return res.end(); }
+  if (!/^application\/json(?:;|$)/i.test(req.headers['content-type']||'')) return json(res,415,{error:'type'});
+  const msg=await readBody(req,res);
+  if (msg===undefined) return;
+  if (msg?.jsonrpc!=='2.0' || typeof msg.method!=='string') return json(res,400,{error:'rpc'});
+  if (msg.id==null) { res.writeHead(202); return res.end(); }
+  const result=reader.rpc(token,msg);
+  return result ? json(res,200,result) : json(res,403,{error:'expired'});
+}
+
 function rev(dir) {
   const mtime = (f) => { try { return fs.statSync(f).mtimeMs; } catch { return 0; } };
   const files = listFiles(dir);
-  const out = { page: codeRev(), topic: mtime(path.join(dir, 'topic.json')), files: files.length + ':' + (files[0]?.mtime ?? 0), docs: {} };
+  const out = { access: codex ? settings(dir).mode : undefined, page: codeRev(), topic: mtime(path.join(dir, 'topic.json')), files: files.length + ':' + (files[0]?.mtime ?? 0), docs: {} };
   for (const col of COLS) {
     let names = [];
     try { names = fs.readdirSync(path.join(dir, 'data', col)); } catch { continue; }
@@ -557,18 +625,28 @@ async function ask(req, res, dir) {
 
   res.writeHead(200, { 'Content-Type': 'application/x-ndjson; charset=utf-8', 'Cache-Control': 'no-store' });
   const send = (o) => { if (!res.destroyed && !res.writableEnded) res.write(JSON.stringify(o) + '\n'); };
-  const run = runAgent({
-    runtime,
-    prompt: flatten(turns)+(useTools && body.card!==true ? projectContext(readJson(path.join(dir,'topic.json'))) : ''),
-    cwd: dir,
-    tools: useTools ? 'learn' : 'none',
-    onDelta: (d) => send({ delta: d }),
-    // 它去查资料了：告诉页面在查什么；之前说的话作废，回答以查完之后的为准
-    onStatus: (s) => send({ status: s, reset: true }),
-  });
-  // 学习者点了「停止」或关了页面
-  res.on('close', () => run.kill());
-  const r = await run.done;
+  const state=codex && useTools ? settings(dir) : null;
+  const roots=state?.mode==='project' ? candidates(dir).filter(p=>state.roots.includes(p)) : [];
+  const grant=state && (state.mode==='full' || roots.length)
+    ? reader.grant(dir,state.mode,roots,(file,failed)=>send({status:(failed?'未读取 ':'正在核对 ')+path.basename(file)}))
+    : null;
+  let r;
+  try {
+    const run = runAgent({
+      runtime: state ? {...runtime,agentCfg:{...runtime.agentCfg,sourceMode:state.mode,
+        sourceReader:grant ? {url:BASE+'/_source',token:grant.token} : null}} : runtime,
+      prompt: flatten(turns)+(!codex && useTools && body.card!==true ? projectContext(readJson(path.join(dir,'topic.json'))) : ''),
+      cwd: dir,
+      tools: useTools ? 'learn' : 'none',
+      onDelta: (d) => send({ delta: d }),
+      onStatus: (s) => send({ status: s, reset: true }),
+    });
+    res.on('close', () => { grant?.close(); run.kill(); });
+    if (res.destroyed) run.kill();
+    r = await run.done;
+  } finally {
+    grant?.close();
+  }
   if (res.destroyed || res.writableEnded) return;
   res.end(JSON.stringify(r.error ? { error: r.error, message: r.message, text: r.text } : { done: true, text: r.text, model: r.model }) + '\n');
 }
@@ -622,6 +700,6 @@ function json(res, code, v) {
 }
 
 function html(res, body) {
-  res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' });
+  res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'X-Frame-Options':'SAMEORIGIN', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' });
   res.end(body);
 }

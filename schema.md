@@ -5,7 +5,8 @@
 | 文件 | 谁写 | 内容 |
 |---|---|---|
 | `profile.json` | 学习者（可选） | `{"learner": "学习者是谁、喜欢怎么学"}`，新开的项目都带上这段；没有就用默认的 |
-| `settings.json` | 学习者（可选） | `{"readAnywhere": true}`：页面上的 AI 能读这台电脑上所有的文件。不写的话，只读得到项目自己的文件夹和 `sources` 里写的路径 |
+| `settings.json` | 学习者（可选） | 旧适配器的 `readAnywhere` 设置，效果取决于 CLI。Codex 的本地源码工具独立授权 |
+| `_access/<slug>.json` | 本机服务 | Codex 学习项目的权限。mode 取 off、project（默认）或 full，roots 是仅项目模式勾选的绝对路径。临时凭证及最近读取记录只在服务内存中 |
 | `server.log` | 服务 | 日志 |
 | `<slug>/topic.json` | 首页开项目时服务写，后台开题再补全 | 项目名、学习者、资料在哪、底稿、起步问题 |
 | `<slug>/data/qa/<id>.json` | 页面写 | 一次问答 |
@@ -47,7 +48,7 @@
 
 通过本地项目入口添加的目录存为 `{ "path": "/absolute/project", "local": true, "note": "…" }`。只有显式添加的目录带 `local: true`，断开时只删除该项。未标记的旧来源可以按路径匹配原学习页，保持原有读取方式。目录内容不写入 topic.json。
 
-`sources` 里有敏感文件（密钥、密码）时，在 `note` 里写明「只看结构，不写出来」。
+不要把密钥、密码等敏感文件加入 `sources`。资料说明不能替代访问控制。
 
 ## data/qa/<id>.json：一次问答
 
