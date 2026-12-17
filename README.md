@@ -1,3 +1,25 @@
+# Vibe Learning · 双模式学习页
+
+本版在 [kyonefq/vibe-learning](https://github.com/kyonefq/vibe-learning) 的跨平台版本上增加网页和演示双模式，保留原项目的 MIT 许可与署名。
+
+- 网页模式将翻步按钮固定在输入框上方，切换步骤时居中显示新增内容。
+- 点击「演示」逐页阅读，长图支持「聚焦」和「全图」。返回网页时保留当前步骤。
+- 点击「上一幅图」「下一幅图」跳过中间文字和剩余动画。演示中用左右箭头翻页，按 Shift 加左右箭头切图，按 Esc 返回网页。
+
+## 运行私有版本
+
+使用已获仓库访问权限的 GitHub 账号克隆。先安装 Node.js 18 或更高版本并登录所用的 Agent CLI。以 Codex 为例，在仓库外执行以下命令。
+
+~~~sh
+git clone https://github.com/starkingd/vibe-learning.git
+cd vibe-learning
+node serve.mjs --agent codex
+~~~
+
+学习记录保存在本机的 ~/.vibe-learning/ 目录下，仓库只包含程序、文档和测试。以下是上游项目的说明，其在线安装命令下载的是上游版本。
+
+---
+
 # Vibe Learning（跨平台 · 多 Agent Skill 版）
 
 > 本仓库基于原项目 [**Tasihi89/vibe-learning**](https://github.com/Tasihi89/vibe-learning)（MIT License）改造与增强。

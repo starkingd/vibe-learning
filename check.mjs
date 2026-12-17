@@ -202,6 +202,37 @@ const runner = `<script>
   const steps = [
     () => checkStream(),
     () => {
+      const fail = kind => out.push({ where: '演示与网页', kind, detail: '' });
+      const st = sample().querySelector('.st');
+      const open = document.getElementById('btn-deck');
+      if (!open || !st) return fail('缺少演示入口或分步图');
+      st.scrollIntoView({block:'center'});
+      document.getElementById('stream-scroll').dispatchEvent(new Event('scroll'));
+      const dock = document.getElementById('step-dock');
+      const visible = b => b && b.offsetWidth && b.getBoundingClientRect().top >= 0 && b.getBoundingClientRect().bottom <= innerHeight + 1;
+      if (!visible(dock)) fail('网页翻步条不在视口内');
+      open.click();
+      const deck = document.getElementById('deck');
+      if (!deck.open || !visible(document.getElementById('deck-next'))) fail('演示未打开或翻页键不可见');
+      if (!deck.querySelector('.st')) fail('演示没有定位到当前图');
+      document.getElementById('deck-next').click();
+      if (pageOf(deck.querySelector('.st')) !== 1) fail('演示没有翻到第二步');
+      document.getElementById('deck-after').click();
+      const second = deck.querySelector('.st');
+      if (!second || second.dataset.key !== layer().dataset.key || pageOf(second) !== 0) fail('演示没有跳到下一幅图第一步');
+      document.getElementById('deck-before').click();
+      if (pageOf(deck.querySelector('.st')) !== 0) fail('演示没有回到上一幅图第一步');
+      deck.dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowRight',bubbles:true}));
+      if (deck.scrollHeight > deck.clientHeight + 1 || deck.scrollWidth > deck.clientWidth + 1) fail('演示超出一屏');
+      document.getElementById('deck-close').click();
+      if (deck.open || pageOf(st) !== 1) fail('返回网页丢失步骤');
+      document.getElementById('step-after').click();
+      const r = layer().getBoundingClientRect();
+      if (pageOf(layer()) !== 0 || r.bottom < 0 || r.top > innerHeight) fail('网页跳图未能定位到下一幅图');
+      document.getElementById('step-before').click();
+      if (pageOf(st) !== 0) fail('网页返回上一幅图丢失了第一步');
+    },
+    () => {
       // 一张图分几页亮出来：只有一张图；第一页只有底子，翻一页多一样，只在第 2 页的那圈到第 3 页藏起来；最后停在第 2 页，看重画后还在不在
       const st = layer();
       if (!st) { out.push({ where: '一张图分几页亮', kind: '没画出来', detail: '' }); return; }
@@ -695,7 +726,7 @@ let total = 0;
 for (const [label, size] of [['宽屏', '1500,900'], ['中等窗口', '1143,1000'], ['大屏', '2048,1100'], ['手机', '390,844']]) {
   let dom = '';
   try {
-    dom = execFileSync(chrome, ['--headless=new', '--disable-gpu', '--no-first-run', '--no-default-browser-check', `--window-size=${size}`, '--virtual-time-budget=20000', '--dump-dom', 'file://' + file],
+    dom = execFileSync(chrome, ['--headless=new', '--user-data-dir=' + path.join(tmp, 'profile'), '--disable-gpu', '--no-first-run', '--no-default-browser-check', `--window-size=${size}`, '--virtual-time-budget=20000', '--dump-dom', pathToFileURL(file).href],
       { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024, stdio: ['ignore', 'pipe', 'ignore'], timeout: 120000 });
   } catch (e) {
     console.error(`${label}：Chrome 没跑完（${e.message.split('\n')[0]}）`);

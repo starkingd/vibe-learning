@@ -546,6 +546,70 @@ small { display: block; font-size: 12.5px; color: var(--ink-3); line-height: 1.5
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition: none !important; animation: none !important; }
 }
+/* 网页翻步条在滚动区外，避免挡住图和输入框。 */
+#step-dock, .deck-nav { display:flex; align-items:center; justify-content:center; gap:clamp(10px,3vw,30px); background:var(--sheet); border-top:1px solid var(--rule); padding:8px 12px; }
+#step-dock .btn, .deck-nav .btn { min-height:36px; justify-content:center; min-width:88px; font-weight:600; }
+#step-dock output, .deck-nav output { font:600 14px var(--f-body); font-variant-numeric:tabular-nums; color:var(--ink-2); text-align:center; min-width:74px; }
+#main .st-bar .btn { display:none; }
+.st-dots { flex-wrap:wrap; }
+#btn-deck { font-weight:600; color:var(--accent); border-color:var(--accent); }
+#deck { margin:0; padding:0; background:var(--paper); color:var(--ink); border:0; width:100%; max-width:none; height:100%; height:100dvh; max-height:none; overflow:hidden; }
+#deck[open] { display:grid; grid-template-rows:auto minmax(0,1fr) auto; grid-template-columns:minmax(0,1fr); }
+.deck-head { display:flex; align-items:center; gap:14px; background:var(--sheet); padding:calc(10px + env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) 10px max(16px,env(safe-area-inset-left)); border-bottom:1px solid var(--rule); }
+.deck-head .btn { flex:none; }
+#deck-question { flex:1; min-width:0; font:600 clamp(15px,1.6vw,22px)/1.45 var(--f-display); display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; overflow-wrap:anywhere; }
+#deck-track { height:3px; position:absolute; top:0; left:0; background:var(--accent); transition:width .22s; }
+.deck-nav { position:relative; padding:16px 10px calc(12px + env(safe-area-inset-bottom)); }
+.deck-nav .btn { min-height:42px; min-width:108px; font-size:15px; }
+#deck-body { width:min(100%,1360px); margin:auto; height:100%; padding:clamp(10px,2vh,24px) clamp(10px,3vw,42px); min-height:0; overflow:auto; overscroll-behavior:contain; display:flex; flex-direction:column; }
+#deck-body > * { margin:auto; width:100%; flex:none; }
+#deck-body > .md { width:min(100%,36em); font-size:clamp(18px,2.1vw,32px); line-height:1.75; overflow-wrap:anywhere; }
+#deck-body > .view-fig { background:var(--sheet); border:1px solid var(--rule); border-radius:16px; padding:clamp(8px,1.5vw,20px); }
+#deck-body .vt { font:600 clamp(16px,1.6vw,22px)/1.4 var(--f-display); text-align:center; color:var(--ink); }
+#deck-body .st-bar, #deck-body .st-frame:not(.on), #deck-body .st.says .st-frame { display:none; }
+#deck-body .v-steps, #deck-body .v-draw { height:100%; min-height:0; }
+#deck-body :is(.st,.st-pic,.st-frame.on,.dw) { display:flex; flex-direction:column; flex:1; min-width:0; min-height:0; }
+#deck-body .st.layer .st-frame.on { flex:0 1 auto; max-height:35%; overflow:auto; }
+#deck-body .st-cap { font-size:clamp(16px,1.5vw,21px); text-align:center; overflow:auto; flex-shrink:0; max-height:35%; }
+#deck-body .layer .st-cap { max-height:none; }
+#deck-body .dw svg { min-height:0; width:100%; max-width:none!important; height:100%; overflow:hidden; }
+#deck-body .shot img { max-height:65dvh; object-fit:contain; }
+@keyframes deck-enter { from { opacity:.35; transform:translateY(6px) } }
+@media (prefers-reduced-motion:no-preference) { #deck-body > * { animation:deck-enter .22s ease-out; } }
+@media (prefers-reduced-motion:reduce) { #deck-track, .st-pic [data-step], .st-pic [data-say] { transition:none; } }
+@media (max-width:600px) {
+  .top { gap:6px; padding:8px; }
+  .top .btn:not(.home), .deck-head .btn { padding:6px 9px; }
+  .deck-head { gap:7px; padding-inline:10px; }
+  .deck-nav .btn { min-width:82px; padding-inline:8px; }
+  .deck-nav output { font-size:13px; min-width:64px; }
+}
+@media (max-height:500px) {
+  .deck-head, .deck-nav { padding-block:5px; }
+  .deck-nav .btn { min-height:32px; }
+  #deck-body { padding-block:4px; }
+  #deck-body .vt { font-size:14px; }
+}
+#deck-body:focus { outline:none; }
+#deck-body .deck-say { background:var(--accent-soft); color:var(--ink); font-size:clamp(15px,1.25vw,19px); line-height:1.65; padding:10px 14px; border-radius:10px; max-height:30%; overflow:auto; flex:none; margin:0 auto; max-width:46em; }
+@media (min-width:701px), (max-height:480px) { #deck-body .deck-say.in-picture { display:none; } }
+#deck-body .deck-say:empty { display:none; }
+.deck-nav output { width:140px; white-space:nowrap; }
+.step-info { color:var(--accent); }
+.step-info::before { content:'· '; }
+#step-dock .fig-jump, .deck-nav .fig-jump { border-color:transparent; color:var(--accent); min-width:auto; padding-inline:8px; }
+#step-dock .fig-jump:hover:not(:disabled), .deck-nav .fig-jump:hover:not(:disabled) { background:var(--accent-soft); }
+@media (max-width:640px) {
+  #step-dock, .deck-nav { gap:4px; padding-inline:4px; }
+  #step-dock .btn, .deck-nav .btn { font-size:13px; min-width:0; padding-inline:5px; white-space:nowrap; }
+  #step-dock output, .deck-nav output { min-width:0; width:58px; line-height:1.3; font-size:12px; }
+  .deck-nav output .step-info { display:block; }
+  .deck-nav output .step-info::before { content:none; }
+}
+@media (max-width:360px) {
+  #step-dock, .deck-nav { gap:1px; }
+  #step-dock .btn, .deck-nav .btn { padding-inline:2px; font-size:12px; }
+}
 </style>
 
 <div class="app" id="app">
@@ -556,11 +620,19 @@ small { display: block; font-size: 12.5px; color: var(--ink-3); line-height: 1.5
     <nav class="parts-nav" id="parts-nav" aria-label="这一集分几段" hidden><button type="button" data-part="pre">预习</button><button type="button" data-part="learn">学</button><button type="button" data-part="review">复习</button></nav>
     <button type="button" class="btn" id="btn-video" hidden>视频</button>
     <button type="button" class="btn" id="btn-retells" data-go="~r" hidden>复述</button>
+    <button type="button" class="btn" id="btn-deck" aria-haspopup="dialog" hidden>演示</button>
     <button type="button" class="btn" id="btn-map" title="所有页和问题画成一张地图">地图</button>
   </header>
 
   <section class="view" aria-label="问答">
     <div class="scroll" id="stream-scroll"><div class="grid" id="stream"></div></div>
+    <nav id="step-dock" aria-label="当前图解" hidden>
+      <button type="button" class="btn fig-jump" id="step-before" title="跳到上一幅图的开头">上一幅图</button>
+      <button type="button" class="btn" id="step-prev">← 上一步</button>
+      <output id="step-count" aria-live="polite"></output>
+      <button type="button" class="btn primary" id="step-next">下一步 →</button>
+      <button type="button" class="btn fig-jump" id="step-after" title="跳到下一幅图的开头">下一幅图</button>
+    </nav>
     <form class="composer" id="ask-form">
       <div class="grid"><div class="composer-in">
         <div class="ask-row">
@@ -575,6 +647,22 @@ small { display: block; font-size: 12.5px; color: var(--ink-3); line-height: 1.5
     <div class="mapview" id="mapview" hidden><div class="map-head"><b>地图</b><button type="button" class="btn sm" id="map-close">关闭</button></div><div class="map-scroll" id="map-scroll"></div></div>
   </section>
 </div>
+<dialog id="deck" aria-labelledby="deck-question">
+  <header class="deck-head">
+    <span id="deck-question"></span>
+    <button type="button" class="btn" id="deck-fit" hidden>全图</button>
+    <button type="button" class="btn" id="deck-close" title="退出演示 (Esc)">返回网页</button>
+  </header>
+  <section id="deck-body" aria-label="当前幻灯片" tabindex="0"></section>
+  <nav class="deck-nav" aria-label="演示翻页">
+    <span id="deck-track"></span>
+    <button type="button" class="btn fig-jump" id="deck-before" title="跳到上一幅图的开头">上一幅图</button>
+      <button type="button" class="btn" id="deck-prev" title="上一页 (←)">← 上一页</button>
+    <output id="deck-count" aria-live="polite"></output>
+    <button type="button" class="btn primary" id="deck-next" title="下一页 (→)">下一页 →</button>
+      <button type="button" class="btn fig-jump" id="deck-after" title="跳到下一幅图的开头">下一幅图</button>
+  </nav>
+</dialog>
 <div class="selbar" id="selbar" role="toolbar" aria-label="选中的这段" hidden></div>
 <div class="cpop" id="cpop" role="menu" aria-label="给这一页标颜色" hidden></div>
 <div class="modal" id="modal" hidden><div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="modal-title"><div class="modal-head"><b id="modal-title"></b><button type="button" class="btn sm" id="modal-close">关闭</button></div><div class="modal-body" id="modal-body"></div></div></div>
@@ -1169,9 +1257,10 @@ small { display: block; font-size: 12.5px; color: var(--ink-3); line-height: 1.5
     const inner = blocks.map((b, i) => {
       let h = blockHTML(b, qa.id + ':' + i);
       if (b.t === 'view' && b.kind === 'steps') h = keySteps(h, qa.id + ':' + i);
+      if (h) h = h.replace(/^<([a-z]+)\b/, '$& data-block="' + i + '"');
       if (!inRetell || i >= arr(qa.blocks).length || b.t !== 'view' || b.kind !== 'draw' || !h) return h;
       const on = !!b.kept;
-      return h.replace(/^<figure class="view-fig/, '<figure class="view-fig keepable').replace(/<\/figure>$/, '<button type="button" class="ico keep' + (on ? ' on' : '') + '" data-keep="' + esc(qa.id) + '" data-i="' + i + '" aria-label="' + (on ? '已收进思维模型' : '收进思维模型') + '" data-tip="' + (on ? '已收进思维模型' : '收进思维模型') + '">' + iconKeep(on) + '</button></figure>');
+      return h.replace(/class="view-fig/, 'class="view-fig keepable').replace(/<\/figure>$/, '<button type="button" class="ico keep' + (on ? ' on' : '') + '" data-keep="' + esc(qa.id) + '" data-i="' + i + '" aria-label="' + (on ? '已收进思维模型' : '收进思维模型') + '" data-tip="' + (on ? '已收进思维模型' : '收进思维模型') + '">' + iconKeep(on) + '</button></figure>');
     }).join('');
     const rt = inRetell ? '' : '<button type="button" class="ico rt' + (retellsOf(qa.id).length ? ' on' : '') + '" data-retell="' + esc(qa.id) + '" aria-label="复述" data-tip="复述">' + ICON_RETELL + '</button>';
     // 课程里：预先放好的笔记带 lesson；学习者在笔记某一块旁边问的（near），接在那一块后面，往里缩一点
@@ -1339,6 +1428,8 @@ small { display: block; font-size: 12.5px; color: var(--ink-3); line-height: 1.5
     document.querySelectorAll('#rail .card').forEach((c) => ro.observe(c));
     layoutRail();
     // 整个重画后停在原来的位置；原来在最底下（比如刚看着回答写完），就还在最底下
+    $('btn-deck').hidden = !$('main').querySelector('.qa [data-block]');
+    syncDock();
     box.scrollTop = scroll || atBottom ? box.scrollHeight : top;
     renderCrumbs();
     markPart();
@@ -1351,7 +1442,7 @@ small { display: block; font-size: 12.5px; color: var(--ink-3); line-height: 1.5
     const atBottom = box.scrollHeight - box.scrollTop - box.clientHeight < 80;
     el.innerHTML = pendingInner();
     fixDrawings(el);
-    applySteps(el);
+    applySteps(el); syncDock();
     if (!el.closest('.card') && atBottom) box.scrollTop = box.scrollHeight;
     renderComposer();
   }
@@ -1561,6 +1652,8 @@ small { display: block; font-size: 12.5px; color: var(--ink-3); line-height: 1.5
     show(opt);
   }
   function show(opt) {
+    if (deck.open) exitDeck();
+    $('stream').style.paddingTop = $('stream').style.paddingBottom = '';
     if (opt.note) S.active = opt.note;
     renderStream();
     // 从备注页点顶栏的「预习」「学」「复习」：回到开头那一页，再滚到那一段
@@ -1984,8 +2077,219 @@ small { display: block; font-size: 12.5px; color: var(--ink-3); line-height: 1.5
       el.classList.toggle('st-said', k + 1 > n);
     });
     if (st.dataset.key) S.stepAt[st.dataset.key] = k;
-    if (!quiet) layoutRail();
+    if (!quiet) {
+      layoutRail();
+      if (st.closest('#main')) centerReading(st);
+    }
   }
+  // 网页和演示共用步骤状态。按本步新增元素定位，兼容独立的逐帧图。
+  const scroller = $('stream-scroll'), dock = $('step-dock'), deck = $('deck'), stage = $('deck-body');
+  let activeStep = null, slides = [], slideIndex = 0, fullDrawing = false;
+  function stepRegion(st) {
+    const n = stepOf(st) + 1;
+    const rects = [...st.querySelectorAll('.st-pic [data-step], .st-pic [data-say]')]
+      .filter(el => (parseInt(el.dataset.step,10) === n || +el.dataset.say === n) && !el.closest('.st-off'))
+      .map(el => el.getBoundingClientRect()).filter(r => r.width || r.height);
+    if (!rects.length) return null;
+    return { top:Math.min(...rects.map(r => r.top)), bottom:Math.max(...rects.map(r => r.bottom)) };
+  }
+  function nearest(items, visibleOnly) {
+    const area = scroller.getBoundingClientRect(), mid = (area.top + area.bottom) / 2;
+    let best = null, distance = Infinity;
+    for (const item of items) {
+      const r = item.getBoundingClientRect();
+      if (!r.height || (visibleOnly && (r.bottom <= area.top || r.top >= area.bottom))) continue;
+      const d = Math.max(0, r.top - mid, mid - r.bottom);
+      if (d < distance) { distance = d; best = item; }
+    }
+    return best;
+  }
+  const webFigures = () => [...document.querySelectorAll('#main .qa .a > .view-fig')];
+  function syncDock() {
+    const figures = webFigures();
+    dock.hidden = !figures.length;
+    const fig = nearest(figures,true);
+    const iFig = figures.indexOf(fig);
+    if (dock.hidden) { activeStep = null; return; }
+    const mid = scroller.getBoundingClientRect().top + scroller.clientHeight/2;
+    const before = iFig >= 0 ? iFig-1 : figures.findLastIndex(f => f.getBoundingClientRect().bottom <= mid);
+    const after = iFig >= 0 ? iFig+1 : before+1;
+    for (const [key, idx] of [['before',before],['after',after]]) {
+      const btn = $('step-' + key);
+      btn.disabled = !figures[idx];
+      btn.dataset.target = idx;
+    }
+    activeStep = fig?.querySelector('.st') || null;
+    $('step-prev').hidden = $('step-next').hidden = !activeStep;
+    if (!activeStep) {
+      const info = fig ? (iFig+1) + ' / ' + figures.length + ' 图' : '共 ' + figures.length + ' 图';
+      if ($('step-count').textContent !== info) $('step-count').textContent = info;
+      dock.setAttribute('aria-label','切换图解');
+      return;
+    }
+    const i = stepOf(activeStep), total = activeStep.querySelectorAll('.st-frame').length;
+    $('step-prev').disabled = i <= 0;
+    $('step-next').disabled = i >= total - 1;
+    const count = (i+1) + ' / ' + total + ' 步';
+    if ($('step-count').textContent !== count) $('step-count').textContent = count;
+    dock.setAttribute('aria-label', activeStep.closest('figure')?.getAttribute('aria-label') || '当前图解');
+  }
+  function centerReading(el) {
+    if (!el || !el.isConnected) return;
+    if (el.classList.contains('st')) dock.hidden = false;
+    const area = scroller.getBoundingClientRect();
+    const rect = (el.classList.contains('st') && stepRegion(el)) || el.getBoundingClientRect();
+    const shift = (rect.top + rect.bottom - area.top - area.bottom) / 2;
+    const y = scroller.scrollTop + shift;
+    // 仅在首尾没有足够留白时补齐，保证最后一帧也能居中。
+    const stream = $('stream'), z = stream.getBoundingClientRect().width / stream.offsetWidth || 1;
+    const room = scroller.scrollHeight - scroller.clientHeight;
+    if (y > room) stream.style.paddingBottom = (parseFloat(getComputedStyle(stream).paddingBottom) + (y - room) / z) + 'px';
+    if (y < 0) stream.style.paddingTop = (parseFloat(getComputedStyle(stream).paddingTop) - y / z) + 'px';
+    scroller.scrollTop = Math.max(0,y);
+    syncDock();
+  }
+  function webStep(dir) {
+    if (activeStep) setStep(activeStep, stepOf(activeStep) + dir);
+  }
+  $('step-prev').onclick = () => webStep(-1);
+  $('step-next').onclick = () => webStep(1);
+  scroller.addEventListener('scroll', syncDock, {passive:true});
+  new ResizeObserver(() => requestAnimationFrame(syncDock)).observe(scroller);
+  for (const id of ['step-before','step-after']) $(id).onclick = () => {
+    syncDock();
+    const fig = webFigures()[+$(id).dataset.target];
+    if (!fig) return;
+    const st = fig.querySelector('.st');
+    if (st) setStep(st,0,true);
+    centerReading(st || fig);
+  };
+
+  // 每个回答块一页，每个动画步骤一页，原问答和备注留在网页中。
+  function slideSource(s) {
+    return $('qa-' + s.id)?.querySelector('[data-block="' + s.i + '"]');
+  }
+  function openDeck() {
+    syncDock();
+    const anchor = nearest(document.querySelectorAll('#main .qa .a > [data-block]'), false);
+    slides = [];
+    slideIndex = 0;
+    for (const el of document.querySelectorAll('#main .qa[data-qa]')) {
+      const qa = qaById(el.dataset.qa);
+      if (!qa) continue;
+      const blocks = arr(qa.blocks).concat(...arr(qa.extra).map(x => arr(x.blocks)));
+      for (const src of el.querySelectorAll('.a > [data-block]')) {
+        const i = +src.dataset.block, b = blocks[i];
+        if (!b) continue;
+        const st = src.querySelector('.st');
+        const total = st ? st.querySelectorAll('.st-frame').length : 1;
+        if (src === anchor) slideIndex = slides.length + (st ? Math.max(0,stepOf(st)) : 0);
+        for (let k=0;k<total;k++) slides.push({id:qa.id, question:qa.q, i, b, k, total});
+      }
+    }
+    if (!slides.length) return;
+    hideBar();
+    fullDrawing = false;
+    deck.showModal();
+    drawSlide();
+    stage.focus({preventScroll:true});
+  }
+  function fitSlide() {
+    const st = stage.querySelector('.st.layer'), svg = st?.querySelector('.st-pic .dw > svg');
+    const fit = $('deck-fit');
+    fit.hidden = true;
+    if (!svg || !svg.hasAttribute('viewBox')) return;
+    if (!svg.dataset.originalBox) svg.dataset.originalBox = svg.getAttribute('viewBox');
+    svg.setAttribute('viewBox',svg.dataset.originalBox);
+    const {x,width:w,height:h} = svg.viewBox.baseVal;
+    const r = stepRegion(st), m = svg.getScreenCTM();
+    if (!r || !m || m.d <= 0 || !w || !h) return;
+    const mid = ((r.top + r.bottom)/2 - m.f)/m.d;
+    const focusHeight = Math.max(w*.5,(r.bottom-r.top)/m.d + 44);
+    if (focusHeight >= h || h/w < .82) return;
+    fit.hidden = false;
+    fit.textContent = fullDrawing ? '聚焦' : '全图';
+    if (fullDrawing) return;
+    const top = mid-focusHeight/2;
+    svg.setAttribute('viewBox',[x,top,w,focusHeight].join(' '));
+  }
+  function figureIndex(dir) {
+    const here = slides[slideIndex];
+    for (let i=slideIndex+dir; i>=0 && i<slides.length; i+=dir) {
+      const s = slides[i];
+      if (s.b.t === 'view' && s.k === 0 && s.b !== here.b) return i;
+    }
+    return -1;
+  }
+  function jumpFigure(dir) {
+    const i = figureIndex(dir);
+    if (i >= 0) moveSlide(i-slideIndex);
+  }
+  $('deck-before').onclick = () => jumpFigure(-1);
+  $('deck-after').onclick = () => jumpFigure(1);
+  function drawSlide(reuse = false) {
+    const s = slides[slideIndex];
+    $('deck-question').textContent = s.question;
+    $('deck-question').title = s.question;
+    if (!reuse) {
+      stage.innerHTML = keyedBlockHTML(s.b,s.id + ':' + s.i);
+      fixDrawings(stage);
+      stage.querySelectorAll('[data-zoom]').forEach(el => el.removeAttribute('data-zoom'));
+    }
+    const st = stage.querySelector('.st');
+    if (st) {
+      setStep(st,s.k,true);
+      if (st.classList.contains('says')) {
+        const caption = stage.querySelector('.deck-say') || document.createElement('p');
+        caption.className = 'deck-say' + (st.querySelector('[data-say="' + (s.k+1) + '"]') ? ' in-picture' : '');
+        caption.textContent = arr(s.b.steps).filter(x => x && str(x.say))[s.k]?.say || '';
+        caption.scrollTop = 0;
+        st.parentNode.append(caption);
+      }
+      const source = slideSource(s)?.querySelector('.st');
+      if (source) setStep(source,s.k,true);
+    }
+    stage.scrollTop = 0;
+    $('deck-prev').disabled = slideIndex === 0;
+    $('deck-next').disabled = slideIndex === slides.length-1;
+    $('deck-before').disabled = figureIndex(-1) < 0;
+    $('deck-after').disabled = figureIndex(1) < 0;
+    $('deck-count').innerHTML = (slideIndex+1) + ' / ' + slides.length + (s.total>1 ? ' <span class="step-info">' + (s.k+1) + '/' + s.total + ' 步</span>' : '');
+    $('deck-track').style.width = 100*(slideIndex+1)/slides.length + '%';
+    fitSlide();
+  }
+  function moveSlide(by) {
+    const prev = slides[slideIndex], next = slides[slideIndex + by];
+    if (!next) return;
+    slideIndex += by;
+    drawSlide(prev.b === next.b);
+  }
+  function exitDeck() {
+    if (!deck.open) return;
+    const source = slideSource(slides[slideIndex]);
+    deck.close();
+    stage.replaceChildren();
+    slides = [];
+    layoutRail();
+    centerReading(source?.querySelector('.st') || source);
+  }
+  $('btn-deck').onclick = openDeck;
+  $('deck-close').onclick = exitDeck;
+  $('deck-prev').onclick = () => moveSlide(-1);
+  $('deck-next').onclick = () => moveSlide(1);
+  $('deck-fit').onclick = () => { fullDrawing = !fullDrawing; fitSlide(); };
+  deck.addEventListener('cancel', e => { e.preventDefault(); exitDeck(); });
+  deck.addEventListener('keydown', e => {
+    if (e.altKey || e.ctrlKey || e.metaKey) return;
+    if (e.shiftKey && ['ArrowLeft','ArrowRight'].includes(e.key)) {
+      e.preventDefault(); jumpFigure(e.key === 'ArrowLeft' ? -1 : 1); return;
+    }
+    const delta = ['ArrowLeft','PageUp'].includes(e.key) ? -1 : ['ArrowRight','PageDown'].includes(e.key) || (e.key === ' ' && !e.target.closest('button,summary')) ? 1 : 0;
+    if (delta) { e.preventDefault(); moveSlide(delta); }
+  });
+  deck.addEventListener('click', e => { if (e.target.closest('[data-file]')) exitDeck(); });
+  new ResizeObserver(() => requestAnimationFrame(() => { if (deck.open) fitSlide(); })).observe(stage);
+
   const stepOf = (st) => [...st.querySelectorAll('.st-frame')].findIndex((f) => f.classList.contains('on'));
 
   // 顶栏的「预习」「学」「复习」：跳到那一段；滚到哪一段，哪一个就亮
