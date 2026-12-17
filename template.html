@@ -83,6 +83,11 @@ a { color: var(--accent); }
 .btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
 .btn.sm { padding: 4px 10px; font-size: 12.5px; }
 .btn:disabled { opacity: .5; cursor: default; }
+.md [data-vl-math] { max-width:100%; }
+.md [data-vl-math="inline"] { display:inline-block; vertical-align:middle; overflow-x:auto; overflow-y:hidden; }
+.md [data-vl-math="block"] { display:block; overflow-x:auto; }
+.md [data-vl-math] .katex { font-size:1.07em; }
+.md [data-vl-math] .katex-display { width:max-content; min-width:100%; margin:8px 0; }
 .md p { margin: 0 0 .6em; }
 .md > :last-child { margin-bottom: 0; }
 .md ul, .md ol { margin: 0 0 .6em; padding-left: 1.3em; }
@@ -1016,10 +1021,36 @@ body.pulling #main .pull-over { outline-style:solid; background:var(--accent-sof
       else if (/url\(\s*['"]?(?!#)/i.test(v)) data.keepAttr = false;
     });
   }
+  // 先让 Markdown 识别公式边界，避免把下标或反斜杠当成强调和转义。
+  // 代码块和行内代码由 marked 自己处理。先清理 HTML，再用本机 KaTeX 排版。
+  const mathMarkdown=window.marked?.Marked && window.katex ? new marked.Marked({extensions:[{
+    name:'vlMath', level:'inline',
+    start(src) { return src.search(/\$|\\[([]/); },
+    tokenizer(src) {
+      const m=/^\$\$(?!\$)([\s\S]+?)\$\$/.exec(src) ||
+        /^\\\[([\s\S]+?)\\\]/.exec(src) ||
+        /^\\\(([^\n]+?)\\\)/.exec(src) ||
+        /^\$(?![\s$])((?:\\[^\n]|[^$\n\\])+?)(?<!\s)\$(?!\d)/.exec(src);
+      if (m && m[1].trim()) return {type:'vlMath',raw:m[0],tex:m[1],display:m[0].startsWith('$$') || m[0].startsWith('\\[')};
+    },
+    renderer(token) {
+      return '<span data-vl-math="'+(token.display?'block':'inline')+'">'+esc(token.tex)+'</span>';
+    }
+  }]}) : null;
   function md(src) {
     const text = String(src == null ? '' : src);
     if (window.marked && window.DOMPurify) {
-      try { return DOMPurify.sanitize(marked.parse(text, { breaks: true, gfm: true })); } catch { /* 退回纯文本 */ }
+      try {
+        const parser=mathMarkdown && /\$|\\[([]/.test(text) ? mathMarkdown : marked;
+        const html=DOMPurify.sanitize(parser.parse(text,{breaks:true,gfm:true}));
+        if (!html.includes('data-vl-math')) return html;
+        const box=document.createElement('template');
+        box.innerHTML=html;
+        for (const el of box.content.querySelectorAll('span[data-vl-math]')) {
+          if (!el.closest('code,pre')) el.innerHTML=mathHTML(el.textContent,el.dataset.vlMath==='block');
+        }
+        return box.innerHTML;
+      } catch { /* 退回纯文本 */ }
     }
     return text.split(/\n{2,}/).map((p) => '<p>' + esc(p).replace(/\n/g, '<br>') + '</p>').join('');
   }

@@ -48,6 +48,7 @@ const fixture = {
   qmarks: [{ start: 1, end: 5, text: '排版检查' }],
   blocks: [
     { t: 'text', md: '一句话回答，带 **加粗** 和 `代码`。' },
+    { t:'text', md:'**加权公式**是 $y_i=ax_i+(1-a)z_i$，其中 $x_i$ 和 $z_i$ 是读数。价格 $5 和 $10。\n\n\\(x^2\\) 与 $\\frac{a}{b}$。'+'`$raw$`'+'\n\n'+'```txt\n$x$\n```'+'\n\n$$\\sum_i x_i$$' },
     // 自己画的图：带箭头 marker（id 会被改名）、一段混进来的脚本和外部图片（要被去掉）
     { t: 'view', kind: 'draw', title: '自己画的图', alt: '两个框，一个箭头', svg: '<svg viewBox="0 0 720 200" width="720" height="200"><defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0L10 5L0 10z" style="fill:var(--accent)"/></marker></defs><rect x="20" y="60" width="200" height="80" rx="10" style="fill:var(--accent-soft);stroke:var(--accent)"/><text x="120" y="106" text-anchor="middle" font-size="16">你的电脑</text><line x1="220" y1="100" x2="480" y2="100" style="stroke:var(--accent);stroke-width:2" marker-end="url(#arrow)"/><rect x="480" y="60" width="220" height="80" rx="10" style="fill:var(--sheet);stroke:var(--ink-3)"/><text x="590" y="106" text-anchor="middle" font-size="16">claude.ai</text><script>window.__BAD = 1</script><image href="http://example.com/x.png" x="0" y="0" width="10" height="10"/><rect onclick="window.__BAD = 2" x="0" y="0" width="5" height="5"/></svg>' },
     { t: 'view', kind: 'tree', title: '组成', root: { name: '一个很长很长的根节点名字用来测试换行', note: '一句很长的说明文字，看看会不会把框撑破，再长一点再长一点', children: [{ name: '子一', note: '说明', mark: true }, { name: '子二', children: [{ name: '孙一' }, { name: '孙二' }] }] } },
@@ -244,6 +245,10 @@ const runner = `<script>
       if (!document.getElementById('btn-synthesis')) out.push({where:'汇总新页',kind:'没有汇总入口',detail:''});
       const sub=window.__testApp.sourcePages('zz-t1').filter(p=>p.selected).map(p=>p.id);
       if (!sub.includes('zz-t1') || !sub.includes('zz-t2') || sub.includes('')) out.push({where:'汇总新页',kind:'没有正确限定到当前分支',detail:sub.join()});
+      const mathFail=kind=>out.push({where:'正文公式',kind,detail:''});
+      const math=sample().querySelectorAll('.a-text')[1];
+      if (math?.querySelectorAll('.katex').length!==6 || !math.querySelector('.katex .mfrac') || !math.querySelector('.katex-display') || !math.querySelector('strong')) mathFail('正文行内或独立公式未正确渲染');
+      if (math?.querySelector('code')?.textContent!=='$raw$' || math?.querySelector('pre code')?.textContent.trim()!=='$x$' || !math?.textContent.includes('$5 和 $10')) mathFail('正文公式误处理代码或价格');
       const dt=sample().querySelector('.fm-parts dt:last-of-type');
       const part=sample().querySelector('.fm-parts > div:last-child dt');
       if (!dt || !part?.querySelector('.katex .mfrac') || part.scrollWidth>part.clientWidth+2 || part.getBoundingClientRect().right>part.nextElementSibling.getBoundingClientRect().left && part.getBoundingClientRect().bottom>part.nextElementSibling.getBoundingClientRect().top+1) out.push({where:'公式',kind:'符号未渲染或压住释义',detail:part ? '符号宽度 '+part.scrollWidth+'，可用宽度 '+part.clientWidth : '缺少公式符号'});
@@ -990,7 +995,7 @@ const runner = `<script>
 
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'vl-check-'));
 const file = path.join(tmp, 'index.html');
-fs.writeFileSync(file, pageHtml.replace('  // ---------- 启动 ----------','  window.__testApp={S,renderComposer,renderStream,sourcePages};').replace('<div class="app"', () => probe + '\n<div class="app"').replace(/<\/html>\s*$/, runner + '\n</html>\n'));
+fs.writeFileSync(file, pageHtml.replace('  // ---------- 启动 ----------','  window.__testApp={S,renderComposer,renderStream,sourcePages};').replace('<div class="app"', () => probe + '\n<div class="app"').replace(/<\/html>\s*$/, () => runner + '\n</html>\n'));
 
 let total = 0;
 for (const [label, size] of [['宽屏', '1500,900'], ['中等窗口', '1143,1000'], ['大屏', '2048,1100'], ['手机', '390,844']]) {
