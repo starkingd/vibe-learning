@@ -22,7 +22,9 @@ if (lint.errors.length) {
   process.exit(1);
 }
 // 页面从本机服务的 /_vendor/ 取开源库；这里用 file:// 打开，换成 vendor/ 的文件地址
-const pageHtml = renderTopic(dir).replaceAll('"/_vendor/', '"' + pathToFileURL(path.join(HERE, 'vendor')).href + '/');
+const pageHtml = renderTopic(dir)
+  .replace('"/project-link.js"', '"' + pathToFileURL(path.join(HERE,'project-link.js')).href + '"')
+  .replaceAll('"/_vendor/', '"' + pathToFileURL(path.join(HERE, 'vendor')).href + '/');
 const chrome = process.env.CHROME || [
   '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
   '/Applications/Chromium.app/Contents/MacOS/Chromium',
@@ -202,12 +204,30 @@ const runner = `<script>
   const steps = [
     () => {
       checkStream();
+      const failStep=kind=>out.push({where:'图内追问',kind,detail:''});
+      const askStep=sample().querySelector('.v-steps [data-step-ask]');
+      if (!askStep) failStep('缺少步骤追问入口');
+      else {
+        askStep.click();
+        const draft=window.__testApp.S.draft;
+        if (!draft?.anchor?.text || draft.anchor.step!==0 || !document.querySelector('#rail .card.on .card-input')) failStep('未标注当前步骤');
+        document.querySelector('#rail [data-cancel]')?.click();
+        const follow=document.querySelector('#rail .card[data-t="zz-t1"] [data-reply]');
+        follow?.click();
+        if (!follow || !document.activeElement?.classList.contains('card-input')) failStep('追问按钮没有聚焦侧栏');
+        document.getElementById('main').click();
+      }
+      const projectLink=document.getElementById('project-link');
+      projectLink?.click();
+      const modal=document.getElementById('project-dialog');
+      if (!modal?.open) failStep('无法打开本地项目选择器');
+      modal?.close();
       if (!document.getElementById('btn-synthesis')) out.push({where:'汇总新页',kind:'没有汇总入口',detail:''});
       const sub=window.__testApp.sourcePages('zz-t1').filter(p=>p.selected).map(p=>p.id);
       if (!sub.includes('zz-t1') || !sub.includes('zz-t2') || sub.includes('')) out.push({where:'汇总新页',kind:'没有正确限定到当前分支',detail:sub.join()});
       const dt=sample().querySelector('.fm-parts dt:last-of-type');
       const part=sample().querySelector('.fm-parts > div:last-child dt');
-      if (!dt || !part?.querySelector('.katex .mfrac') || part.scrollWidth>part.clientWidth+2 || part.getBoundingClientRect().right>part.nextElementSibling.getBoundingClientRect().left && part.getBoundingClientRect().bottom>part.nextElementSibling.getBoundingClientRect().top+1) out.push({where:'公式',kind:'符号未渲染或压住释义',detail:''});
+      if (!dt || !part?.querySelector('.katex .mfrac') || part.scrollWidth>part.clientWidth+2 || part.getBoundingClientRect().right>part.nextElementSibling.getBoundingClientRect().left && part.getBoundingClientRect().bottom>part.nextElementSibling.getBoundingClientRect().top+1) out.push({where:'公式',kind:'符号未渲染或压住释义',detail:part ? '符号宽度 '+part.scrollWidth+'，可用宽度 '+part.clientWidth : '缺少公式符号'});
     },
     () => {
       const fail = kind=>out.push({where:'连续追问与总结',kind,detail:''});

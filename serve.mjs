@@ -11,6 +11,7 @@
 // readAnywhere 为 true 时，整台电脑都读得到）；只能往这个项目的 files/ 里写，不能运行命令。
 import http from 'node:http';
 import fs from 'node:fs';
+import { projectPath, projectSource, projectContext, sameFolder, chooseDirectory } from './local-project.mjs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { HERE, SLUG, embed, renderTopic, codeRev, listTopics, listModels } from './render.mjs';
@@ -32,7 +33,7 @@ const APP = 'vibe-learning';
 const OLD_APPS = ['visual-learning'];
 // 服务自己的代码改过，或启动它的 Agent / 模型 / 数据目录变了，就平滑重启服务
 const CODE_FILES = [
-  'serve.mjs', 'render.mjs', 'config.mjs', 'platform.mjs',
+  'serve.mjs', 'render.mjs', 'config.mjs', 'platform.mjs', 'local-project.mjs', 'project-link.js',
   'adapters/index.mjs', 'adapters/common.mjs',
   'adapters/claude.mjs', 'adapters/agy.mjs',
   'adapters/codex.mjs', 'adapters/gemini.mjs', 'adapters/opencode.mjs',
@@ -108,6 +109,15 @@ async function open(slug) {
       process.exit(1);
     }
   }
+  if (CLI.project!==undefined) {
+    const dir=CLI.project && projectPath(path.resolve(CLI.project));
+    if (!dir) throw new Error('请指定可读的项目文件夹，不能使用磁盘根目录或用户主目录。');
+    const r=await fetch(BASE+(slug?'/'+slug:'')+'/api/connect',{
+      method:'POST',headers:{'Content-Type':'application/json',Origin:BASE},body:JSON.stringify({path:dir})
+    });
+    if (!r.ok) throw new Error('连接项目失败：'+(await r.json()).error);
+    slug=(await r.json()).slug;
+  }
   const url = BASE + '/' + (slug ? slug + '/' : '');
   if (!process.env.VIBE_LEARNING_NO_OPEN) openBrowser(url);
   console.log(`Vibe Learning：${url}`);
@@ -177,7 +187,13 @@ async function handle(req, res) {
     try { id = decodeURIComponent(parts[1]); } catch { return json(res, 400, { error: 'path' }); }
     return html(res, homePage(id));
   }
+  if (url.pathname==='/project-link.js' && req.method==='GET') {
+    res.writeHead(200,{'Content-Type':'text/javascript; charset=utf-8','Cache-Control':'no-store'});
+    return res.end(fs.readFileSync(path.join(HERE,'project-link.js')));
+  }
   if (parts[0] === 'api') {
+    if (req.method==='POST' && url.pathname==='/api/pick-folder') return json(res,200,await chooseDirectory());
+    if (req.method==='POST' && url.pathname==='/api/connect') return connectProject(req,res);
     if (req.method === 'GET' && parts[1] === 'home') return json(res, 200, homeData());
     if (req.method === 'POST' && parts[1] === 'new') return newTopic(req, res);
     if (req.method === 'DELETE' && parts[1] === 'project') return deleteTopic(res, url.searchParams.get('slug'));
@@ -202,6 +218,8 @@ async function handle(req, res) {
   const data = path.join(dir, 'data');
   const p = url.searchParams;
   switch (`${req.method} ${parts[2]}`) {
+    case 'POST connect':
+      return connectProject(req,res,slug);
     case 'GET rev':
       return json(res, 200, rev(dir));
     case 'GET topic':
@@ -268,6 +286,48 @@ const homeData = () => ({
 // course：打开的是哪门课的页（没有就是首页）
 function homePage(course) {
   return fs.readFileSync(path.join(HERE, 'home.html'), 'utf8').replace('__HOME_JSON__', () => embed({ ...homeData(), ...(course ? { course } : {}) }));
+}
+
+// 首页按项目根目录复用原学习记录。学习页只修改来源，问答与源目录不变。
+async function connectProject(req,res,slug) {
+  const body=await readBody(req,res);
+  if (body===undefined) return;
+  const remove=body?.remove===true;
+  const dir=remove ? null : projectPath(body?.path);
+  if (!remove && !dir) return json(res,400,{error:'folder'});
+  if (slug) {
+    const file=path.join(ROOT,slug,'topic.json');
+    const topic=readJson(file);
+    if (!topic) return json(res,404,{error:'not_found'});
+    const sources=Array.isArray(topic.sources)? topic.sources : [];
+    if (remove) {
+      const i=sources.findIndex(s=>s?.local===true && s.path===body.path);
+      if (i===-1) return json(res,409,{error:'changed'});
+      sources.splice(i,1);
+    } else if (!sources.some(s=>sameFolder(s?.path,dir))) {
+      if (sources.filter(s=>s?.path).length>=8) return json(res,409,{error:'limit'});
+      sources.push(projectSource(dir));
+    } else return json(res,200,{slug,topic,reused:true});
+    topic.sources=sources;
+    writeJson(file,topic);
+    return json(res,200,{slug,topic});
+  }
+  if (remove) return json(res,400,{error:'folder'});
+  for (const id of fs.readdirSync(ROOT)) {
+    if (!SLUG.test(id)) continue;
+    const candidate=readJson(path.join(ROOT,id,'topic.json'));
+    if (candidate && !candidate.course && Array.isArray(candidate.sources) &&
+        candidate.sources.some(s=>sameFolder(s?.path,dir))) return json(res,200,{slug:id,reused:true});
+  }
+  do slug=Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+  while(fs.existsSync(path.join(ROOT,slug)));
+  const dest=path.join(ROOT,slug);
+  const topic={schema:2,slug,title:path.basename(dir),scope:'从本地项目出发，了解结构、关键文件和运行流程。',
+    learner:learner(),sources:[projectSource(dir)],brief:'',createdAt:new Date().toISOString(),
+    starters:['画出这个项目从输入到输出的完整流程','从哪里读起？按顺序介绍关键文件','用一个例子讲清核心模块如何协作']};
+  fs.mkdirSync(path.join(dest,'files'),{recursive:true});
+  writeJson(path.join(dest,'topic.json'),topic);
+  return json(res,200,{slug});
 }
 
 // ---------- 开新项目 ----------
@@ -340,9 +400,10 @@ async function prepareTopic(dir, q) {
     topic.brief = s(out.brief, 12000) || topic.brief;
     if (Array.isArray(out.starters)) topic.starters = out.starters.map((x) => s(x, 200)).filter(Boolean).slice(0, 4);
     if (Array.isArray(out.sources)) {
-      topic.sources = out.sources
+      const linked=(topic.sources||[]).filter(s=>s?.local);
+      topic.sources = linked.concat(out.sources
         .map((x) => ({ ...(s(x?.url, 500) ? { url: s(x.url, 500) } : {}), ...(s(x?.path, 500) ? { path: s(x.path, 500) } : {}), note: s(x?.note, 300) }))
-        .filter((x) => x.url || x.path).slice(0, 8);
+        .filter(x=>(x.url || x.path) && !linked.some(s=>sameFolder(x.path,s.path)))).slice(0, 8);
     }
   } else console.error(new Date().toISOString(), '开题没拿到 JSON', path.basename(dir), r.error || '', String(r.message || r.text || '').slice(0, 300));
   delete topic.preparing;
@@ -492,7 +553,7 @@ async function ask(req, res, dir) {
   res.writeHead(200, { 'Content-Type': 'application/x-ndjson; charset=utf-8', 'Cache-Control': 'no-store' });
   const send = (o) => { if (!res.destroyed && !res.writableEnded) res.write(JSON.stringify(o) + '\n'); };
   const run = runAgent({
-    prompt: flatten(turns),
+    prompt: flatten(turns)+(useTools ? projectContext(readJson(path.join(dir,'topic.json'))) : ''),
     cwd: dir,
     tools: useTools ? 'learn' : 'none',
     onDelta: (d) => send({ delta: d }),

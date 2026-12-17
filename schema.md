@@ -45,6 +45,8 @@
 }
 ```
 
+通过本地项目入口添加的目录存为 `{ "path": "/absolute/project", "local": true, "note": "…" }`。只有显式添加的目录带 `local: true`，断开时只删除该项。未标记的旧来源可以按路径匹配原学习页，保持原有读取方式。目录内容不写入 topic.json。
+
 `sources` 里有敏感文件（密钥、密码）时，在 `note` 里写明「只看结构，不写出来」。
 
 ## data/qa/<id>.json：一次问答

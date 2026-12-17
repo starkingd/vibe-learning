@@ -26,6 +26,8 @@ export function parseCliArgs(argv = process.argv.slice(2)) {
     else if (a.startsWith('--model=')) out.model = a.slice(8).trim();
     else if (a === '--effort') out.effort = next().trim().toLowerCase();
     else if (a.startsWith('--effort=')) out.effort = a.slice(9).trim().toLowerCase();
+    else if (a === '--project') out.project = next().trim();
+    else if (a.startsWith('--project=')) out.project = a.slice(10).trim();
     else if (a === '--home') out.home = next().trim();
     else if (a.startsWith('--home=')) out.home = a.slice(7).trim();
     else if (a === '--port') out.port = Number(next()) || 0;
