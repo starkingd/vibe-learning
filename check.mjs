@@ -202,6 +202,112 @@ const runner = `<script>
   const steps = [
     () => checkStream(),
     () => {
+      const fail = kind=>out.push({where:'连续追问与总结',kind,detail:''});
+      const by=id=>document.getElementById(id);
+      const mock=window.__testApp;
+      const calls=[];
+      window.__calls=calls;
+      mock.S.sample=(messages,options)=>new Promise((resolve,reject)=>{
+        const call={content:messages[0].content,options,resolve};
+        calls.push(call);
+        options.signal.addEventListener('abort',()=>reject({code:'cancelled'}));
+      });
+      mock.renderComposer();
+      const send=q=>{
+        by('ask-input').value=q;
+        by('ask-input').dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',bubbles:true,cancelable:true}));
+      };
+      window.__askTest=send;
+      send('起始问题甲'); send('追加问题乙'); send('追加问题丙'); send('待撤回的问题丁');
+      const list=document.querySelectorAll('#main [data-unsend]');
+      if (calls.length!==1 || list.length!==3 || by('btn-send').disabled || by('btn-send').hidden) return fail('回答过程中不能连续发送');
+      list[2].click();
+      calls[0].resolve({text:JSON.stringify({t:'text',md:'首轮回答样例'})});
+    },
+    () => {
+      const fail = kind=>out.push({where:'连续追问与总结',kind,detail:''});
+      const calls=window.__calls;
+      const text=calls.at(-1).content;
+      if (calls.length!==2 || !text.includes('首轮回答样例') || !text.includes('追加问题乙') || !text.includes('追加问题丙') || text.includes('待撤回的问题丁')) fail('追问没有按上下文合并，或撤回未生效');
+      window.__askTest('补充纠正戊');
+      document.querySelector('#main [data-steer]').click();
+    },
+    () => {
+      const calls=window.__calls;
+      if (calls.length!==3 || !calls[2].content.includes('补充纠正戊') || !calls[2].content.includes('追加问题乙')) out.push({where:'合并重答',kind:'遗漏消息',detail:''});
+      calls.at(-1).resolve({text:JSON.stringify({t:'text',md:'合并后的回答'})});
+    },
+    () => {
+      const mock=window.__testApp, calls=window.__calls;
+      const by=id=>document.getElementById('fork-'+id);
+      if (mock.S.qas.at(-1).messages?.length!==3) out.push({where:'连续追问',kind:'没有保留原消息',detail:''});
+      document.querySelector('#rail [data-merge="zz-t1"]').click();
+      by('story').click();
+      const c=calls.at(-1);
+      if (c.options.tools!==false || !c.content.includes('在备注里追问')) out.push({where:'拓展过程',kind:'缺少来源',detail:''});
+      const frame=(n)=>({turns:[n],label:'阶段'+n,question:'追问'+n,note:'关键转折'+n,from:'出发点',via:'推导',to:'结论'});
+      c.resolve({text:JSON.stringify({title:'回顾',frames:[frame(1),frame(2)]})});
+    },
+    () => {
+      const by=id=>document.getElementById('fork-'+id);
+      const mock=window.__testApp;
+      by('next').click();
+      if (!by('preview').querySelector('.st-frame.on')?.textContent.includes('关键转折2') || by('save').disabled) out.push({where:'拓展过程',kind:'总结动画没有正常翻页',detail:''});
+      const original=mock.S.qas.find(q=>q.id==='zz-check'), blocks=JSON.stringify(original.blocks);
+      by('save').click();
+      if (original.versions?.at(-1)?.story?.frames?.length!==2 || !sample().querySelector('.fork-pane')?.textContent.includes('关键转折1') || JSON.stringify(original.blocks)!==blocks) out.push({where:'拓展过程',kind:'未正确保存并播放总结，或改动了原图',detail:''});
+      sample().querySelector('[data-restore]')?.click();
+      if (sample().querySelector('.fork-pane') || Object.keys(original.picks || {}).length) out.push({where:'拓展过程',kind:'无法恢复原图',detail:''});
+      delete original.versions;
+      delete original.picks;
+      mock.S.qas=mock.S.qas.filter(q=>!q.q.includes('起始问题甲') && !q.q.includes('追加问题乙'));
+      mock.S.sample=null;
+      mock.renderStream(); mock.renderComposer();
+    },
+    () => {
+      const fail = kind => out.push({where:'拖放追问',kind,detail:''});
+      const grip=document.querySelector('#rail [data-merge="zz-t1"][data-pull]');
+      const one=document.querySelector('#rail [data-pull="zz-n2"]');
+      if (!grip || !one) return fail('没有整组或单条拖动手柄');
+      const el=id=>document.getElementById(id);
+      const fire=(target,type,x,y,device='mouse')=>target.dispatchEvent(new PointerEvent(type,{bubbles:true,cancelable:true,pointerId:8,isPrimary:true,button:0,pointerType:device,clientX:x,clientY:y}));
+      const rect=node=>node.getBoundingClientRect();
+      const start=(handle,device)=>{
+        handle.scrollIntoView({block:'center'});
+        const r=rect(handle),x=r.left+5,y=r.top+5;
+        fire(handle,'pointerdown',x,y,device);
+        fire(handle,'pointermove',x+18,y+8,device);
+      };
+      const block=layer().closest('figure').dataset.block;
+      start(grip);
+      if (el('pull-tray').hidden) return fail('拖起后没有步骤列表');
+      fire(grip,'pointerup',1,1);
+      if (el('fork-dialog').open || !el('pull-tray').hidden) fail('放在空白处未取消');
+      start(one,'touch');
+      const cell=el('pull-tray').querySelector('[data-drop="'+block+':1"]');
+      if (!cell) return fail('没有目标步骤');
+      cell.scrollIntoView({block:'nearest'});
+      const box=rect(cell),x=box.left+box.width/2,y=box.top+box.height/2;
+      fire(one,'pointermove',x,y,'touch');
+      if(!cell.classList.contains('over')) fail('目标没有高亮');
+      fire(one,'pointerup',x,y,'touch');
+      if (!el('fork-dialog').open || el('fork-block').value!==block || el('fork-step').value!=='1' ||
+          el('fork-items').querySelectorAll('input:checked').length!==1 || !el('fork-preview').textContent.includes('追问的回答')) fail('拖放没有选对回答或步骤');
+      el('fork-cancel').click();
+      start(grip);
+      document.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true}));
+      if (!el('pull-tray').hidden || el('fork-dialog').open) fail('Esc 没有取消拖动');
+      start(grip);
+      layer().scrollIntoView({block:'center'});
+      const r=rect(layer());
+      fire(grip,'pointermove',r.left+r.width/2,r.top+r.height/2);
+      fire(grip,'pointerup',r.left+r.width/2,r.top+r.height/2);
+      if (!el('fork-dialog').open || el('fork-block').value!==block || el('fork-items').querySelectorAll('input:checked').length!==2) fail('拖到动画上没有带入整组追问');
+      el('fork-edit').click();
+      if (el('fork-dialog').classList.contains('quick')) fail('未进入详细编辑');
+      el('fork-cancel').click();
+    },
+    () => {
       const fail = kind => out.push({where:'动画分支',kind,detail:''});
       const open = document.querySelector('#rail [data-merge="zz-t1"]');
       if (!open) return fail('缺少侧栏合入入口');
@@ -766,7 +872,7 @@ const runner = `<script>
 
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'vl-check-'));
 const file = path.join(tmp, 'index.html');
-fs.writeFileSync(file, pageHtml.replace('<div class="app"', () => probe + '\n<div class="app"').replace(/<\/html>\s*$/, runner + '\n</html>\n'));
+fs.writeFileSync(file, pageHtml.replace('  // ---------- 启动 ----------','  window.__testApp={S,renderComposer,renderStream};').replace('<div class="app"', () => probe + '\n<div class="app"').replace(/<\/html>\s*$/, runner + '\n</html>\n'));
 
 let total = 0;
 for (const [label, size] of [['宽屏', '1500,900'], ['中等窗口', '1143,1000'], ['大屏', '2048,1100'], ['手机', '390,844']]) {
