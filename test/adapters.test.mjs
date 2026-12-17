@@ -34,7 +34,7 @@ process.exit(${exitCode});
 const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'vl-adapter-test-'));
 
 test.after(() => {
-  fs.rmSync(tmpDir, { recursive: true, force: true });
+  fs.rmSync(tmpDir, { recursive: true, force: true, maxRetries: 5, retryDelay: 120 });
 });
 
 test('claude adapter: parses tool_use status + text_delta + result', async () => {
