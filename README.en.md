@@ -4,7 +4,12 @@
 
 Use your AI coding assistant to explain a concept one diagram at a time. Pause at a confusing step, ask a follow-up, then weave the explanation back into the original diagram. You can also present the discussion as a new lesson.
 
-[![An orbital diagram showing the difference between the Moon’s initial direction and its curved path](docs/images/lesson.png)](https://starkingd.github.io/vibe-learning/)
+<p align="center">
+  <a href="https://starkingd.github.io/vibe-learning/"><picture>
+    <source media="(max-width: 640px)" srcset="docs/images/lesson-mobile.png">
+    <img src="docs/images/lesson.png" width="100%" alt="An orbital diagram showing the difference between the Moon’s initial direction and its curved path">
+  </picture></a>
+</p>
 
 **Try it without an account.** The [Chinese-language demo](https://starkingd.github.io/vibe-learning/) uses a scripted lesson. Go to step 2 with the right arrow. Choose the first follow-up to slow the Moon by 20%. Select **加入主线** to add the elliptical orbit to the lesson. **恢复原版** restores the three original steps.
 

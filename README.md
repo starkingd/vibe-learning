@@ -1,18 +1,26 @@
 <p align="center">
-  <a href="https://starkingd.github.io/vibe-learning/"><img src="docs/images/cover.svg" width="100%" alt="Vibe Learning · 让 AI 边讲边画，哪一步都能追问。点击体验月球轨道图解。"></a>
+  <a href="https://starkingd.github.io/vibe-learning/"><picture>
+    <source media="(max-width: 640px)" srcset="docs/images/cover-mobile.svg">
+    <img src="docs/images/cover.svg" width="100%" alt="Vibe Learning · 让 AI 边讲边画，哪一步都能追问。点击体验月球轨道图解。">
+  </picture></a>
 </p>
 
 <p align="center">
-  <a href="https://starkingd.github.io/vibe-learning/"><strong>在线试学 ↗</strong></a>　·　<a href="#快速开始">快速开始</a>　·　<a href="docs/guide.md">使用指南</a>　·　<a href="CHANGELOG.md">更新记录</a>　·　<a href="README.en.md">English</a>
+  <a href="https://starkingd.github.io/vibe-learning/"><strong>在线试学</strong></a> · <a href="#快速开始">启动</a> · <a href="docs/guide.md">指南</a> · <a href="CHANGELOG.md">更新</a> · <a href="README.en.md">English</a>
 </p>
 
-**Vibe Learning** 让你常用的 AI 编程助手在浏览器里画出分步图解。哪一步没看懂，就停在那里追问，再把新的解释插回原图。
+**Vibe Learning** 让 AI 画出分步图解。你可以随时追问，把解释插回原图。
 
-## 月亮一直在下落，为什么没撞上地球？
+## 月亮为什么没撞上地球？
 
-[打开三步图解](https://starkingd.github.io/vibe-learning/)，翻到第 2 步，看看引力如何改变月球的运动方向。点 **「速度慢两成，会撞上地球吗？」**，先看轨道怎么变，再点 **「加入主线」**。这段解释就成了第 3 步，原来的结尾顺延到第 4 步。
+[打开三步图解](https://starkingd.github.io/vibe-learning/)，翻到第 2 步，点 **「速度慢两成，会撞上地球吗？」**。看完新的轨道，点 **「加入主线」**，三步讲解就变成了四步。
 
-[![月球轨道互动样例的第二步，蓝色箭头表示初速度，黄色弧线表示实际轨迹，右侧可继续追问](docs/images/lesson.png)](https://starkingd.github.io/vibe-learning/)
+<p align="center">
+  <a href="https://starkingd.github.io/vibe-learning/"><picture>
+    <source media="(max-width: 640px)" srcset="docs/images/lesson-mobile.png">
+    <img src="docs/images/lesson.png" width="100%" alt="月球轨道互动样例的第二步，蓝色箭头表示初速度，黄色弧线表示实际轨迹，可以继续追问">
+  </picture></a>
+</p>
 
 在线样例使用预设讲解，无需登录，也不调用模型。**本机版可以自由提问**，还能读你选定的项目、保留多个图解版本，把讨论整理成独立的演示页。
 
@@ -39,7 +47,7 @@ node serve.mjs --agent codex
 - **准备讲给别人听**　点「复述」检验自己的理解，再用「汇总」选取主线和批注。保存成新页后，点「演示」，用 <kbd>←</kbd> <kbd>→</kbd> 逐步讲解。[演示快捷键](docs/guide.md#常用操作)
 
 <details>
-<summary><strong>查看本机版实图</strong> · 原图、分支追问和演示入口</summary>
+<summary><strong>查看本机版的图解和追问侧栏</strong></summary>
 
 ![本机学习页，图解右侧是引用原句的追问卡片，可将这条支线拖入动画](docs/images/orbit.png)
 

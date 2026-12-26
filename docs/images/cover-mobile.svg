@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 320" width="640" height="320" role="img" aria-labelledby="title">
+  <title id="title">Vibe Learning · 在线体验分步图解</title>
+  <defs>
+    <linearGradient id="sky" x2="1" y2=".45"><stop stop-color="#111d43"/><stop offset="1" stop-color="#23418d"/></linearGradient>
+    <radialGradient id="sea" cx=".25" cy=".22" r=".9"><stop stop-color="#b4edff"/><stop offset=".6" stop-color="#4986ff"/><stop offset="1" stop-color="#2e45bc"/></radialGradient>
+    <pattern id="dots" width="20" height="20" patternUnits="userSpaceOnUse"><circle cx="3" cy="3" r="1.4" fill="#98bcff" opacity=".35"/></pattern>
+    <clipPath id="clip"><rect width="640" height="320" rx="22"/></clipPath>
+    <style>text{font-family:"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif}</style>
+  </defs>
+  <g clip-path="url(#clip)">
+    <rect width="640" height="320" fill="url(#sky)"/>
+    <circle cx="582" cy="230" r="233" fill="url(#dots)"/>
+    <text x="38" y="94" font-size="76" font-weight="750" fill="#fff" letter-spacing="-3" textLength="460" lengthAdjust="spacingAndGlyphs">Vibe Learning</text>
+    <text x="40" y="155" font-size="34" font-weight="550" fill="#edf5ff" textLength="403" lengthAdjust="spacingAndGlyphs">边看图解，边追问每一步。</text>
+    <rect x="40" y="204" width="295" height="74" rx="37" fill="#ffdf77"/>
+    <path d="M71 227V255L94 241Z" fill="#172956"/>
+    <text x="114" y="252" font-size="31" font-weight="700" fill="#132350">在线试学</text>
+    <path d="M267 241h34m-12-12 12 12-12 12" stroke="#122352" stroke-width="4" fill="none"/>
+    <g transform="translate(517 224)">
+      <circle r="95" stroke="#a7c0ff" fill="none" stroke-width="2" stroke-dasharray="3 9"/>
+      <ellipse rx="144" ry="46" transform="rotate(-26)" fill="none" stroke="#b2cbff" stroke-width="2.5" stroke-dasharray="6 9"/>
+      <circle r="67" fill="url(#sea)" stroke="#acebff" stroke-width="3"/>
+      <path fill="#8ce7c1" d="M-56-35-36-53-16-42-7-32-17-19-31-18-33-6-53-9-63-15ZM-33 1-16-1 3 11-8 25-18 45-23 25-36 14ZM0-51 23-56 45-41 55-22 38-8 26-14 17 1 10-17-4-20ZM36 22 52 11 60 26 44 44 27 40Z"/>
+      <path d="M-129 58C-124 117 100 14 129-53" stroke="#ffdc73" stroke-width="5" fill="none"/>
+      <circle cx="-105" cy="79" r="8" fill="#ffe17f"/>
+      <circle cx="94" cy="-108" r="22" fill="#ffdd71" stroke="#fff1b0" stroke-width="3"/>
+      <path d="M40-167 43-156 54-153 43-150 40-139 37-150 26-153 37-156Z" fill="#fbf7e3"/>
+    </g>
+  </g>
+</svg>
