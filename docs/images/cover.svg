@@ -1,100 +1,84 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 400" width="1200" height="400" role="img" aria-labelledby="title desc">
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="360" viewBox="0 0 1200 360" role="img" aria-labelledby="title desc">
   <title id="title">Vibe Learning</title>
-  <desc id="desc">从书页里升起一颗行星。把问题画成一步步看得懂的动画。</desc>
-  <style>
-    .bg{fill:#f3f6ff}.ink{fill:#14254a}.atlas{color:#23499d}.sub{fill:#344872}.guide{stroke:#9caedb}
-    text{font-family:"Segoe UI","PingFang SC","Microsoft YaHei","Noto Sans CJK SC",system-ui,sans-serif}
-    @media(prefers-color-scheme:dark){.bg{fill:#111c32}.ink{fill:#f6f8ff}.atlas{color:#96b4ff}.sub{fill:#d0dcf7}.guide{stroke:#526797}}
-    @media(prefers-reduced-motion:no-preference){.glide{animation:rise 7s ease-in-out infinite}@keyframes rise{50%{transform:translateY(-6px)}}}
-  </style>
+  <desc id="desc">让 AI 边讲边画，哪一步都能追问。打开月球轨道互动样例。</desc>
   <defs>
-    <radialGradient id="fade"><stop stop-color="white"/><stop offset="1" stop-color="white" stop-opacity="0"/></radialGradient>
-    <mask id="texture"><ellipse cx="905" cy="192" rx="390" ry="325" fill="url(#fade)"/></mask>
-    <pattern id="dots" width="16" height="16" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1.3" fill="#7896dc"/></pattern>
+    <linearGradient id="sky" x2="1" y2=".4"><stop stop-color="#101936"/><stop offset=".65" stop-color="#17295c"/><stop offset="1" stop-color="#182d68"/></linearGradient>
+    <radialGradient id="aura"><stop stop-color="#406ce9" stop-opacity=".85"/><stop offset="1" stop-color="#304cc1" stop-opacity="0"/></radialGradient>
+    <radialGradient id="sea" cx=".28" cy=".12" r=".9"><stop stop-color="#b5f5ff"/><stop offset=".46" stop-color="#5088ff"/><stop offset="1" stop-color="#2c48bb"/></radialGradient>
+    <linearGradient id="land" x2=".6" y2="1"><stop stop-color="#f0ffdf"/><stop offset=".55" stop-color="#83ebcf"/><stop offset="1" stop-color="#4cc2bd"/></linearGradient>
+    <radialGradient id="luna" cx=".27" cy=".21" r=".87"><stop stop-color="#fffbce"/><stop offset=".6" stop-color="#ffe277"/><stop offset="1" stop-color="#eda03e"/></radialGradient>
+    <linearGradient id="fade"><stop stop-color="white" stop-opacity="0"/><stop offset="1" stop-color="white"/></linearGradient>
+    <mask id="gridFade"><path d="M485 0h715v360H485z" fill="url(#fade)"/></mask>
+    <clipPath id="print"><rect width="1200" height="360" rx="24"/></clipPath>
+    <clipPath id="cut"><circle r="82"/></clipPath>
+    <pattern id="dots" width="19" height="19" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1.25" fill="#9cbaff" opacity=".52"/></pattern>
+    <pattern id="grain" width="5" height="5" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r="1" fill="#152a73" opacity=".55"/></pattern>
+    <path id="star" d="M0-10Q.8-1 8 0Q.8 1 0 10Q-.8 1-8 0Q-.8-1 0-10" fill="#e5f5ff"/>
+    <style>
+      text { font-family: "Segoe UI","PingFang SC","Microsoft YaHei","Noto Sans CJK SC",sans-serif }
+      .name { font-family: "Segoe UI",Arial,sans-serif; font-weight:750; letter-spacing:-3.5px }
+      @media (prefers-reduced-motion:no-preference) {
+        .trace { stroke-dasharray:510; animation:draw 2.4s ease-out both }
+        @keyframes draw { from { stroke-dashoffset:510 } to { stroke-dashoffset:0 } }
+      }
+    </style>
   </defs>
-  <rect width="1200" height="400" rx="28" class="bg"/>
-  <rect width="1200" height="400" rx="28" fill="url(#dots)" mask="url(#texture)" opacity=".65"/>
-  <svg xmlns="http://www.w3.org/2000/svg" x="70" y="82" width="72" height="72" aria-hidden="true" viewBox="100 100 824 824">
-<rect x="100" y="100" width="824" height="824" rx="185" fill="#2E44C6"/>
-<path d="M300 268h424a76 76 0 0 1 76 76v262a76 76 0 0 1-76 76H452l-118 92 16-92h-50a76 76 0 0 1-76-76V344a76 76 0 0 1 76-76z" fill="#fff"/>
-<g stroke="#2E44C6" stroke-width="22" stroke-linecap="round"><line x1="380" y1="410" x2="640" y2="392"/><line x1="380" y1="410" x2="512" y2="560"/><line x1="640" y1="392" x2="512" y2="560"/></g>
-<circle cx="380" cy="410" r="50" fill="#2E44C6"/><circle cx="640" cy="392" r="50" fill="#2E44C6"/><circle cx="512" cy="560" r="54" fill="#FFE07A" stroke="#2E44C6" stroke-width="18"/>
-</svg>
-  <text x="162" y="142" class="ink" font-size="73" font-weight="750" letter-spacing="-3">Vibe Learning</text>
-  <text x="70" y="223" class="ink" font-size="35" font-weight="600">把一个问题，画成一段动画。</text>
-  <path d="M84 294H527" stroke-width="2" class="guide"/>
-  <g class="bg"><rect x="69" y="258" width="144" height="64"/><rect x="257" y="258" width="144" height="64"/><rect x="445" y="258" width="144" height="64"/></g>
-  <g fill="#ffdb62" stroke="#304acb" stroke-width="3"><circle cx="81" cy="294" r="8"/><circle cx="269" cy="294" r="8"/><circle cx="457" cy="294" r="8"/></g>
-  <g class="sub" font-size="24" font-weight="550"><text x="101" y="302">分步图解</text><text x="289" y="302">分支追问</text><text x="477" y="302">汇总成页</text></g>
-  <svg x="650" y="6" width="516" height="388" class="atlas" viewBox="0 0 520 388" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" fill="none" stroke-linecap="round" stroke-linejoin="round">
-  <defs>
-    <linearGradient id="leaf" x2=".9" y2=".7"><stop stop-color="#fff"/><stop offset=".72" stop-color="#fffefb"/><stop offset="1" stop-color="#e1e7fc"/></linearGradient>
-    <linearGradient id="right" x1="1" y1="0" x2="0" y2=".6"><stop stop-color="#fff"/><stop offset=".78" stop-color="#fffdf7"/><stop offset="1" stop-color="#d4dffb"/></linearGradient>
-    <linearGradient id="ocean" x1=".2" x2=".8" y2="1"><stop stop-color="#92c0ff"/><stop offset=".38" stop-color="#537ff6"/><stop offset=".85" stop-color="#3245d5"/><stop offset="1" stop-color="#202e96"/></linearGradient>
-    <radialGradient id="sun" cx=".25" cy=".2" r=".85"><stop stop-color="#fff9ad"/><stop offset=".65" stop-color="#ffdd65"/><stop offset="1" stop-color="#ffa644"/></radialGradient>
-    <pattern id="halftone" width="5" height="5" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r=".9" fill="#0b2568"/></pattern>
-    <pattern id="paper-grid" width="18" height="18" patternUnits="userSpaceOnUse"><path d="M0 18V0H18" stroke="#6587db" stroke-width="1" opacity=".28"/></pattern>
-    <clipPath id="globe"><circle cx="265" cy="135" r="77"/></clipPath>
-    <path id="star" d="M0 -14Q2 -2 12 0Q2 2 0 14Q-2 2 -12 0Q-2 -2 0 -14Z"/>
-    <linearGradient id="shadow"><stop stop-color="#253f8f" stop-opacity="0"/><stop offset=".5" stop-color="#253f8f" stop-opacity=".23"/><stop offset="1" stop-color="#253f8f" stop-opacity="0"/></linearGradient>
-  </defs>
-  <g stroke="currentColor" opacity=".45" stroke-width="1.2">
-    <ellipse cx="260" cy="165" rx="221" ry="89" transform="rotate(-26 260 165)" stroke-dasharray="4 7"/>
-    <path d="M92 256C33 144 94 37 225 26M367 40Q450 77 436 199" stroke-dasharray="2 6"/>
-    <circle cx="265" cy="135" r="108" stroke-dasharray="2 8"/>
-  </g>
-  <ellipse cx="260" cy="352" rx="225" ry="15" fill="url(#shadow)"/>
-  <g stroke="#182f72" stroke-width="2.3">
-    <path d="M60 292L109 203Q182 193 260 237Q345 194 416 204L466 294L463 310L282 353Q263 371 240 353L57 311Z" fill="#283caa"/>
-    <path d="M60 292L108 199Q187 193 259 233Q335 196 414 199L467 292Q470 299 460 301L279 344Q260 361 241 344L60 301Q53 299 60 292Z" fill="#5371f1"/>
-    <path d="M73 286L120 201L259 239L406 201L453 286V296Q369 308 274 338Q259 347 244 338Q172 312 73 296Z" fill="#f7f6ff"/>
-    <path d="M75 289Q162 296 244 333M451 289Q366 299 275 333" stroke-width="1.2" opacity=".58"/>
-    <path d="M79 282L115 182Q193 176 260 233Q325 177 406 181L448 283Q370 288 262 331Q178 289 79 282Z" fill="#e5eaff"/>
-    <path d="M86 275L127 172Q206 170 260 232L260 330Q193 279 86 275Z" fill="url(#leaf)"/>
-    <path d="M260 232Q317 171 394 172L439 275Q341 277 260 330Z" fill="url(#right)"/>
-    <path d="M260 232Q317 171 394 172L439 275Q341 277 260 330Z" fill="url(#paper-grid)" stroke="none"/>
-    <path d="M159 286L142 330L164 324L177 340L191 294Q179 287 159 286Z" fill="#ffc544"/>
-    <path d="M165 292L156 316" stroke="#fff1a5" stroke-width="3"/>
-    <path d="M110 264Q190 269 245 312M125 213Q180 219 220 249M120 225Q166 229 198 248M116 238Q157 241 189 258M114 251Q143 253 161 260" stroke="#8298d6" stroke-width="2"/>
-    <path d="M300 285Q338 267 347 241T396 226" stroke="#4369eb" stroke-width="3"/>
-    <path d="M301 239L299 289L406 261" stroke-width="1.5"/>
-    <circle cx="347" cy="241" r="5" fill="#ffdd66"/>
-    <circle cx="396" cy="226" r="5" fill="#ffdd66"/>
-  </g>
-  <g class="glide">
-    <g transform="rotate(-18 265 135)">
-      <ellipse cx="265" cy="135" rx="156" ry="33" stroke="#193582" stroke-width="18"/>
-      <ellipse cx="265" cy="135" rx="156" ry="33" stroke="#ffcf4c" stroke-width="14"/>
-      <ellipse cx="265" cy="135" rx="156" ry="33" stroke="#fff1ad" stroke-width="6"/>
+  <g clip-path="url(#print)">
+    <path fill="url(#sky)" d="M0 0H1200V360H0z"/>
+    <circle fill="url(#aura)" cx="909" cy="180" r="354"/>
+    <path fill="url(#dots)" mask="url(#gridFade)" d="M480 0h720v360H480z"/>
+    <g fill="none" stroke="#aacbff" stroke-width="1.5">
+      <circle cx="913" cy="180" r="125" stroke-dasharray="2 7" opacity=".7"/>
+      <circle cx="913" cy="180" r="225" opacity=".19"/>
+      <ellipse cx="913" cy="180" rx="252" ry="105" transform="rotate(-21 913 180)" stroke-dasharray="7 9" opacity=".8"/>
+      <path d="M668 68Q1036 16 1220 137M684 310Q961 383 1252 100" opacity=".2"/>
     </g>
-    <circle cx="265" cy="135" r="77" fill="url(#ocean)" stroke="#142b76" stroke-width="2.5"/>
-    <g clip-path="url(#globe)">
-      <path d="M190 84C248 147 297 46 343 95L333 76L238 35Z" fill="#b8d9ff" opacity=".42"/>
-      <path d="M187 134Q204 155 264 132T341 101M201 176Q258 185 338 135" stroke="#b2dbff" stroke-width="12" opacity=".35"/>
-      <path d="M292 57Q353 149 219 205L307 234L360 140L332 76Z" fill="url(#halftone)" opacity=".65"/>
-      <g transform="rotate(-18 265 135)" stroke="#d1eaff" stroke-width="1.1" opacity=".67">
-        <ellipse cx="265" cy="135" rx="35" ry="77"/><ellipse cx="265" cy="135" rx="66" ry="77"/>
-        <path d="M190 124Q265 161 340 124M192 101Q265 134 337 101M203 83Q265 112 327 83M196 158Q265 190 334 158M211 188Q265 211 319 188"/>
+    <use href="#star" x="670" y="147"/><use href="#star" x="984" y="48"/><use href="#star" x="748" y="67"/>
+    <use href="#star" x="1081" y="283"/><use href="#star" x="864" y="318"/>
+    <g transform="translate(913 180) rotate(-13)">
+      <circle r="92" fill="#78cfff" opacity=".15"/>
+      <circle r="82" fill="url(#sea)" stroke="#c6f4ff" stroke-width="3"/>
+      <g clip-path="url(#cut)">
+        <g fill="url(#land)">
+          <path d="M-89-38-72-62-52-71-24-66-15-57-27-48-18-38-29-26-37-23-47-10-41-1-29 0-26 8-44 4-57-10-72-13-79-31Z"/>
+          <path d="M-32 8-12 6-4 16 4 22-2 36-14 40-18 55-25 65-32 58-29 36-41 24Z"/>
+          <path d="M-8-65 16-80 35-69 34-59 56-55 86-31 87-12 74-6 63-15 50-8 44-10 32 3 25-12 19-12 8-21-5-21 1-32-11-41 8-48Z"/>
+          <path d="M9-10 22-6 26 5 42 12 29 23 28 32 21 45 14 42 9 24-4 20-9 5Z"/>
+          <path d="M54 27 61 17 78 29 63 46 47 47 43 39Z"/>
+        </g>
+        <g stroke="#f8ffff" stroke-width="1.2" opacity=".38" fill="none">
+          <ellipse rx="37" ry="82"/><ellipse rx="66" ry="82"/>
+          <path d="M-84-9Q0 15 84-9M-77-47Q0-23 77-47M-77 31Q0 61 77 31M0-82V82"/>
+        </g>
+        <path d="M24-85C83-26 22 91-75 38L-28 99H93V-84Z" fill="#132d8c" opacity=".27"/>
+        <path d="M24-85C83-26 22 91-75 38L-28 99H93V-84Z" fill="url(#grain)"/>
+        <path d="M-70-29Q-57-39-37-40M-11-57Q-2-63 15-61M-54 13Q-39 23-27 24M23 59Q48 55 58 47" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" opacity=".72"/>
       </g>
-      <path d="M204 111Q212 89 237 76" stroke="#f5faff" stroke-width="6" opacity=".78"/>
     </g>
-    <g transform="rotate(-18 265 135)">
-      <path d="M109 135a156 33 0 0 0 312 0" stroke="#193582" stroke-width="18"/>
-      <path d="M109 134a156 33 0 0 0 312 0" stroke="#ffcd48" stroke-width="14"/>
-      <path d="M109 133a156 33 0 0 0 312 0" stroke="#fff3b2" stroke-width="6"/>
-      <path d="M114 156Q187 197 357 176" stroke="currentColor" opacity=".65" stroke-dasharray="3 6" stroke-width="1.4"/>
+    <g stroke-linejoin="round" stroke-linecap="round">
+      <path d="M677 257C681 352 1078 216 1137 125" fill="none" stroke="#111e4b" stroke-width="10"/>
+      <path class="trace" d="M677 257C681 352 1078 216 1137 125" fill="none" stroke="#ffdf71" stroke-width="4"/>
+      <g fill="#ffdf71" stroke="#142657" stroke-width="4">
+        <circle cx="677" cy="257" r="7"/><circle cx="755" cy="288" r="9"/><circle cx="835" cy="275" r="11"/>
+      </g>
+      <path d="M1055 178L1077 177L1066 197" stroke="#fff1ad" stroke-width="4" fill="none"/>
     </g>
-    <g stroke="#172e75" stroke-width="2"><circle cx="135" cy="88" r="18" fill="url(#sun)"/><path d="M124 86q1-6 7-8" stroke="#fff9cf" stroke-width="3"/>
-      <circle cx="387" cy="161" r="10" fill="#8cb3ff"/><circle cx="382" cy="157" r="2.5" stroke="none" fill="#fff"/></g>
+    <g transform="translate(1130 127) rotate(15)">
+      <circle r="40" fill="#ffda5f" opacity=".14"/><circle r="30" fill="url(#luna)" stroke="#fff2af" stroke-width="2"/>
+      <g fill="#b66f19" opacity=".46"><circle cx="-10" cy="-9" r="7"/><circle cx="14" cy="3" r="5"/><circle cx="-5" cy="15" r="4"/></g>
+    </g>
+    <g transform="translate(60 64)">
+      <rect width="73" height="73" rx="18" fill="#4359ea" stroke="#8fa1fc" stroke-width="1.5"/>
+      <path fill="#fff" d="M18 15h37q7 0 7 7v24q0 7-7 7H32L21 62l1-9h-4q-7 0-7-7V22q0-7 7-7"/>
+      <path d="M25 28 48 26 37 41Z" fill="none" stroke="#3148ca" stroke-width="2"/>
+      <circle cx="25" cy="28" r="4.5" fill="#3148ca"/><circle cx="48" cy="26" r="4.5" fill="#3148ca"/><circle cx="37" cy="41" r="5" fill="#ffe070" stroke="#3148ca" stroke-width="1.8"/>
+    </g>
+    <text class="name" x="152" y="124" font-size="76" textLength="455" lengthAdjust="spacingAndGlyphs" fill="#fff">Vibe Learning</text>
+    <text x="62" y="200" font-size="32" font-weight="550" fill="#e6efff">让 AI 边讲边画，哪一步都能追问。</text>
+    <g transform="translate(62 239)">
+      <rect width="302" height="60" rx="30" fill="#ffdf77"/>
+      <path fill="#11234c" d="M28 19v22l18-11Z"/>
+      <text x="62" y="39" fill="#11234c" font-size="25" textLength="210" lengthAdjust="spacingAndGlyphs" font-weight="700">体验月球轨道图解</text>
+    </g>
   </g>
-  <g fill="#ffda62" stroke="currentColor" stroke-width="1.9">
-    <use href="#star" x="84" y="135"/><use href="#star" x="361" y="47"/><use href="#star" x="453" y="205"/>
-    <use href="#star" transform="translate(194 46) scale(.55)"/><use href="#star" transform="translate(219 235) scale(.74)"/>
-  </g>
-  <g stroke="currentColor" stroke-width="2.3">
-    <path d="M53 188H67M60 181V195M445 127h12m-6-6v12M310 21h9m-4.5-4.5v9M472 265h12m-6-6v12"/>
-    <path d="M36 257Q39 233 66 213m-15 2 15-2-3 15M288 243l10-9m-20 3 5-12M182 150l-13-4"/>
-  </g>
-  <g fill="currentColor"><circle cx="123" cy="38" r="3"/><circle cx="398" cy="66" r="3.5"/><circle cx="469" cy="176" r="3"/><circle cx="104" cy="159" r="2.5"/><circle cx="278" cy="258" r="2"/></g>
-</svg>
 </svg>
