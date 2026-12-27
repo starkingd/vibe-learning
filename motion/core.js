@@ -1,0 +1,53 @@
+// Only numbers, a short label and a finite movement vocabulary reach the players.
+// Never evaluate callbacks, markup or arbitrary properties from a scene spec.
+(() => {
+  'use strict';
+  const number = (n,min,max,fallback) => typeof n==='number' && Number.isFinite(n) ? Math.max(min,Math.min(max,n)) : fallback;
+  const label = (s,len=20) => typeof s==='string' ? s.trim().slice(0,len) : '';
+  const skills = ['tinycharts','teardown','factory-skill','machine-skill','seecode','anatomy','anima','paper'];
+  const shapes = ['box','cylinder','gear','wheel','ring','fan','ball'];
+  function normalize(m) {
+    if (m?.skill==='paper') return globalThis.VLMotion.paper?.normalize(m) || null;
+    if (!skills.includes(m?.skill)) return null;
+    const clean = {skill:m.skill, why:label(m.why,100)};
+    if (m.skill==='factory-skill' && Array.isArray(m.stations)) {
+      const rows=m.stations.slice(0,6).filter(a=>Array.isArray(a) && label(a[0]) && Number.isFinite(a[1]) && a[1]>0);
+      if (rows.length>=2) clean.stations = rows.map(([name,ct,n])=>[label(name),number(ct,1,10,2),Math.round(number(n,1,4,1))]);
+    }
+    if (['teardown','machine-skill'].includes(m.skill) && Array.isArray(m.parts)) {
+      const rows=m.parts.slice(0,22).filter(a=> Array.isArray(a) && label(a[0]) && shapes.includes(a[1]) &&
+        a.length>=8 && a.slice(2,8).every(Number.isFinite) && a.slice(5,8).every(x=>x>0));
+      if (rows.length>=2) clean.parts=rows.map(([name,kind,x,y,z,w,h,d,c,spin,slide])=>[
+        label(name),kind,...[x,y,z].map(v=>number(v,-500,500,0)),...[w,h,d].map(v=>number(v,.01,500,1)),
+        typeof c==='string' && /^#[0-9a-f]{6}$/i.test(c)?c:'#628bb1',number(spin,-6,6,0),number(slide,-150,150,0)
+      ]);
+    }
+    return clean;
+  }
+  function finish(blocks,mode,available=skills) {
+    const [skill,chart]=String(mode).split(':');
+    for (const b of blocks) {
+      if (b?.t!=='view') continue;
+      const m=normalize(b.motion);
+      delete b.motionFallback;
+      if (!m || !available.includes(m.skill) || !['steps','draw'].includes(b.kind) || (skill!=='auto' && skill!==m.skill) || (chart && m.chart!==chart)) {
+        if (mode && mode!=='basic' && ['draw','steps'].includes(b.kind)) b.motionFallback=true;
+        delete b.motion;
+        continue;
+      }
+      b.motion=m;
+    }
+    return blocks;
+  }
+  const scene = m=>!!(m?.stations || m?.parts);
+  const expectsScene = m=>['teardown','factory-skill','machine-skill'].includes(m?.skill);
+  function effect(name) {
+    const move=/^move:(-?\d{1,3}(?:\.\d+)?):(-?\d{1,3}(?:\.\d+)?)$/.exec(name);
+    if (move) return {type:'move',dx:number(+move[1],-360,360,0),dy:number(+move[2],-360,360,0)};
+    if (['spin','reverse','flow','pulse','lift','trace'].includes(name)) return {type:name};
+    return null;
+  }
+  const data=globalThis.document?.getElementById('motion-data');
+  const info=data ? JSON.parse(data.textContent) : {catalog:[],types:[]};
+  globalThis.VLMotion={...info,normalize,finish,scene,expectsScene,effect,skills};
+})();

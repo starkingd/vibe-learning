@@ -8,6 +8,9 @@
 // files/ 是页面上的 AI 存下的资料。
 // 页面提问使用本机配置的 CLI。Codex 的按需源码读取由本服务校验每个学习项目的授权。
 import http from 'node:http';
+import { loadSkills, publicSkills, motionBrief } from './motion/skills.mjs';
+const animations=loadSkills();
+const animationData=publicSkills(animations);
 import { createReader } from './source-access.mjs';
 import fs from 'node:fs';
 import { projectPath, projectSource, projectContext, sameFolder, chooseDirectory } from './local-project.mjs';
@@ -36,6 +39,7 @@ const OLD_APPS = ['visual-learning'];
 // 服务自己的代码改过，或启动它的 Agent / 模型 / 数据目录变了，就平滑重启服务
 const CODE_FILES = [
   'serve.mjs', 'render.mjs', 'config.mjs', 'platform.mjs', 'local-project.mjs', 'project-link.js', 'gpt-options.mjs', 'gpt-picker.js', 'source-access.mjs', 'source-access.js',
+  'motion/skills.mjs','motion/catalog.json','motion/charts.json',
   'adapters/index.mjs', 'adapters/common.mjs',
   'adapters/claude.mjs', 'adapters/agy.mjs',
   'adapters/codex.mjs', 'adapters/gemini.mjs', 'adapters/opencode.mjs',
@@ -190,6 +194,10 @@ async function handle(req, res) {
     try { id = decodeURIComponent(parts[1]); } catch { return json(res, 400, { error: 'path' }); }
     return html(res, homePage(id));
   }
+  if (req.method==='GET' && /^\/motion\/(?:(?:core|paper|picker|player|stage)\.js|motion\.css)$/.test(url.pathname)) {
+    res.writeHead(200,{'Content-Type':url.pathname.endsWith('.css')?'text/css; charset=utf-8':'text/javascript; charset=utf-8','Cache-Control':'no-store'});
+    return res.end(fs.readFileSync(path.join(HERE,url.pathname.slice(1))));
+  }
   if (['/project-link.js','/gpt-picker.js','/source-access.js'].includes(url.pathname) && req.method==='GET') {
     res.writeHead(200,{'Content-Type':'text/javascript; charset=utf-8','Cache-Control':'no-store'});
     return res.end(fs.readFileSync(path.join(HERE,url.pathname.slice(1))));
@@ -211,7 +219,7 @@ async function handle(req, res) {
       res.writeHead(302, { Location: '/' + slug + '/' + url.search });
       return res.end();
     }
-    return html(res, renderTopic(dir,gptOptions(RUNTIME)));
+    return html(res, renderTopic(dir,gptOptions(RUNTIME),animationData));
   }
   // 课程项目：截图在项目的 media/ 里；视频是 topic.json 里 course.video 写的那一个文件
   if (req.method === 'GET' && parts[1] === 'media' && parts.length === 3) return sendMedia(req, res, dir, parts[2]);
@@ -291,7 +299,7 @@ const homeData = () => ({
 });
 // course：打开的是哪门课的页（没有就是首页）
 function homePage(course) {
-  return fs.readFileSync(path.join(HERE, 'home.html'), 'utf8').replace('__HOME_JSON__', () => embed({ ...homeData(), gpt:gptOptions(RUNTIME), ...(course ? { course } : {}) }));
+  return fs.readFileSync(path.join(HERE, 'home.html'), 'utf8').replace('__MOTION_JSON__',()=>embed(animationData)).replace('__HOME_JSON__', () => embed({ ...homeData(), gpt:gptOptions(RUNTIME), ...(course ? { course } : {}) }));
 }
 
 // 首页按项目根目录复用原学习记录。学习页只修改来源，问答与源目录不变。
@@ -620,6 +628,8 @@ async function ask(req, res, dir) {
   if (!turns.length) return json(res, 400, { error: 'turns' });
   const runtime=selectGpt(RUNTIME,body.gpt ? gptOptions(RUNTIME) : null,body.gpt);
   if (!runtime) return json(res,400,{error:'invalid_gpt'});
+  const animation = motionBrief(body.animation,animations);
+  if (animation===null) return json(res,400,{error:'invalid_animation'});
   const useTools = body.tools !== false;
   if (useTools) fs.mkdirSync(path.join(dir, 'files'), { recursive: true });
 
@@ -635,7 +645,7 @@ async function ask(req, res, dir) {
     const run = runAgent({
       runtime: state ? {...runtime,agentCfg:{...runtime.agentCfg,sourceMode:state.mode,
         sourceReader:grant ? {url:BASE+'/_source',token:grant.token} : null}} : runtime,
-      prompt: flatten(turns)+(!codex && useTools && body.card!==true ? projectContext(readJson(path.join(dir,'topic.json'))) : ''),
+      prompt: flatten(turns)+(animation?'\n\n'+animation:'')+(!codex && useTools && body.card!==true ? projectContext(readJson(path.join(dir,'topic.json'))) : ''),
       cwd: dir,
       tools: useTools ? 'learn' : 'none',
       onDelta: (d) => send({ delta: d }),

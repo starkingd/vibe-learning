@@ -101,6 +101,17 @@
 
 旧版本留下的字段（`topic.json` 的 `root`、`base`；问答里的 `tier`、`focus`、`angles`、`ctx`、`pano`、`extra`；`data/meta/map.json`）页面不再用，留着不影响。问答里的 `extra` 还会接在原回答后面显示。
 
+## 可选动画字段
+
+`POST api/ask` 可带 `animation`。缺省或 `basic` 不添加动画要求。`auto` 由回答模型逐图判断。也可传 [技能 id](motion/catalog.json)、`paper` 或 `paper:<类型>`。未识别或未安装的选择返回 `400 invalid_animation`。
+
+`draw` 和 `steps` 保留原有 SVG，新增可选的 `motion`，只记录实际 `skill` 和 `why` 以及相应的数据。没有有效升级数据时保留原图，`motionFallback` 标记可用来提示重试。原有问答无需迁移。单图重绘被接受后另存一条独立问答。
+
+- SVG 的 `data-motion` 支持 `flow`、`trace`、`spin`、`reverse`、`pulse`、`lift`、`move:dx:dy`。不执行模型提供的脚本。
+- `teardown` 和 `machine-skill` 的 `parts` 最多 22 个，每项为 `[名称, 形状, x, y, z, 宽, 高, 深, 色值, 带符号转数, 往复幅度]`。右为 X 正向，上为 Y 正向，Z 朝向观察者。
+- `factory-skill` 的 `stations` 是 2 到 6 个串行工位，每项为 `[名称, 相对节拍, 并行台数]`。
+- `paper` 带 `chart`、`unit`、`items`、`links`。[类型表](motion/charts.json)和[数值约定](motion/skills.mjs)由图表代码校验。每项为 `[名称, 数值, 说明, 辅助值]`，有向关系为 `[起点下标, 终点下标, 条件或消息]`，下标从 0 开始。
+
 ## 动画版本
 
 从分步图发起的追问，可在原有 anchor 上补充 block 和 step，分别是原回答的块下标和原动画的步骤下标（都从 0 开始）。旧备注缺少它们时，页面尝试从引用位置推断，仍可手动改选。

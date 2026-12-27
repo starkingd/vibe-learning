@@ -22,10 +22,12 @@ if (lint.errors.length) {
   process.exit(1);
 }
 // 页面从本机服务的 /_vendor/ 取开源库；这里用 file:// 打开，换成 vendor/ 的文件地址
+const inline=process.argv.includes('--preview');
 const pageHtml = renderTopic(dir, {model:'gpt-test',effort:'high',models:[
   {id:'gpt-test',levels:['low','high'],defaultEffort:'low'},
   {id:'gpt-small',levels:['medium'],defaultEffort:'medium'}
 ]})
+  .replaceAll('"/motion/', '"'+pathToFileURL(path.join(HERE,'motion')).href+'/')
   .replace('"/source-access.js"', '"' + pathToFileURL(path.join(HERE,'source-access.js')).href + '"')
   .replace('"/gpt-picker.js"', '"' + pathToFileURL(path.join(HERE,'gpt-picker.js')).href + '"')
   .replace('"/project-link.js"', '"' + pathToFileURL(path.join(HERE,'project-link.js')).href + '"')
@@ -36,7 +38,7 @@ const chrome = process.env.CHROME || [
   '/usr/bin/google-chrome',
   '/usr/bin/chromium',
 ].find((p) => fs.existsSync(p));
-if (!chrome) {
+if (!chrome && !inline) {
   console.error('找不到 Chrome。装好 Chrome，或者用环境变量 CHROME 指定路径。');
   process.exit(1);
 }
@@ -96,6 +98,7 @@ const DATA = { qa: qas };
 const KINDS = ['draw', 'steps', 'tree', 'web', 'flow', 'compare', 'cause', 'analogy', 'layers', 'instance', 'timeline', 'scale', 'formula'];
 
 const probe = `<script>
+if(location.protocol==='http:')history.replaceState(null,'',location.pathname);
 window.__VL_DATA = ${JSON.stringify(DATA).replace(/</g, '\\u003c')};
 window.__VL_ERRORS = [];
 window.__VL_COURSE = ${JSON.stringify(!!readJson(path.join(dir, 'topic.json'))?.course)};
@@ -211,6 +214,22 @@ const runner = `<script>
     () => {
       checkStream();
       const failStep=kind=>out.push({where:'图内追问',kind,detail:''});
+      const motion=document.getElementById('motion-picker'), M=window.VLMotion;
+      const motionFail=kind=>out.push({where:'动画效果',kind,detail:''});
+      if(!motion||motion.hidden||!M||!sample().querySelector('.vm-change'))motionFail('缺动画入口或单图升级');
+      else{
+        const was=M.current();
+        M.set('basic');motion.click();
+        const d=document.getElementById('motion-dialog');
+        if(!d?.open || !d.querySelector('.vm-grid')?.hidden)motionFail('基础版未隔离升级选项');
+        d.querySelector('.vm-tabs button:last-child')?.click();
+        if(d.querySelectorAll('[data-skill]').length!==9 || !d.querySelector('[data-skill="auto"][aria-pressed="true"]'))motionFail('缺少自动选择或 Skill');
+        d.querySelector('[data-skill="paper"]')?.click();
+        if(!d.querySelector('.vm-sheet svg')||d.querySelector('.vm-types')?.options.length!==29)motionFail('图表选项或预览不完整');
+        d.querySelector('.vm-primary')?.click();
+        if(M.current()!=='paper')motionFail('应用选择失败');
+        M.set(was);
+      }
       const access=document.getElementById('access-btn');
       if (!access || !window.vlAccess) failStep('缺少源码权限入口');
       else {
@@ -1062,9 +1081,30 @@ const runner = `<script>
 })();
 </script>`;
 
-const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'vl-check-'));
-const file = path.join(tmp, 'index.html');
-fs.writeFileSync(file, pageHtml.replace('  // ---------- 启动 ----------','  window.__testApp={S,renderComposer,renderStream,sourcePages,chainTo};').replace('<div class="app"', () => probe + '\n<div class="app"').replace(/<\/html>\s*$/, () => runner + '\n</html>\n'));
+const testPage=pageHtml.replace('  // ---------- 启动 ----------','  window.__testApp={S,renderComposer,renderStream,sourcePages,chainTo};').replace('<div class="app"', () => probe + '\n<div class="app"').replace(/<\/html>\s*$/, () => runner + '\n</html>\n');
+if(inline){
+  // Emit an offline fixture for the host's built-in browser. Never use the learner's server.
+  const { createServer }=await import('node:http');
+  const url=pathToFileURL(HERE).href+'/';
+  const local=testPage.replaceAll('"'+url,'"/');
+  const server=createServer((req,res)=>{
+    if(req.url==='/'){res.setHeader('Content-Type','text/html; charset=utf-8');res.end(local);return}
+    const file=req.url?.slice(1)||'';
+    if(!/^(?:(?:source-access|gpt-picker|project-link)\.js|motion\/[a-z]+\.(?:js|css)|vendor\/[a-z0-9_./-]+\.(?:js|css|woff2))$/i.test(file)||file.includes('..')){
+      res.writeHead(404);res.end();return;
+    }
+    const type={js:'text/javascript',css:'text/css',woff2:'font/woff2'}[file.split('.').pop()];
+    try{const data=fs.readFileSync(path.join(HERE,file));res.writeHead(200,{'Content-Type':type});res.end(data)}
+    catch{res.writeHead(404);res.end()}
+  });
+  server.listen(0,'127.0.0.1',()=>console.log('http://127.0.0.1:'+server.address().port+'/'));
+  setTimeout(()=>server.close(),600000).unref();
+  await new Promise(resolve=>server.once('close',resolve));
+  process.exit(0);
+}
+const tmp=fs.mkdtempSync(path.join(os.tmpdir(),'vl-check-'));
+const file=path.join(tmp,'index.html');
+fs.writeFileSync(file,testPage);
 
 let total = 0;
 for (const [label, size] of [['宽屏', '1500,900'], ['中等窗口', '1143,1000'], ['大屏', '2048,1100'], ['手机', '390,844']]) {

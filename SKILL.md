@@ -2,7 +2,7 @@
 name: vibe-learning
 description: >-
   跨平台多 Agent 图解学习页（支持 Windows / macOS / Linux，以及 Claude Code / Antigravity / Codex / Gemini CLI / OpenCode / DSH）。
-  当用户说「/vibe-learning」「打开 Vibe Learning」「打开学习页」「用 vibe-learning 学 X」「让 Vibe Learning 能读我电脑上的文件」「关闭学习页」时使用。
+  当用户说「/vibe-learning」「打开 Vibe Learning」「打开学习页」「Vibe Learning 升级版动画」「用 vibe-learning 学 X」「让 Vibe Learning 能读我电脑上的文件」「关闭学习页」时使用。
 ---
 
 # Vibe Learning（跨平台 · 多 Agent Skill）
@@ -42,6 +42,12 @@ description: >-
    - 然后向 `POST http://127.0.0.1:4178/api/new`（带头 `Content-Type: application/json` 与 `Origin: http://127.0.0.1:4178`）发送 `{"q":"<用户想学的内容>"}`，拿到 `slug` 后打开 `http://127.0.0.1:4178/<slug>/?ask=<URL编码后的问题>`。
 
 ---
+
+## 动画效果
+
+- 首页和学习页在输入框下选「动画」。全新标签页默认基础版，保留原有分步 SVG。升级版默认让当前 Agent 为每幅图单独选择，也能点选一个 Skill。原有回答可用「升级动画」或「换个 Skill」重画一幅，先生成预览，点「加入本页」后另存，不覆盖原问答。
+- 用户明确指定模式时，把 `animation` 加到第 3 或第 5 步打开的学习页 URL 上。已有 `?ask=...` 时用 `&animation=auto`。基础版用 `basic`，升级版用 `auto`，手动用 `tinycharts`、`teardown`、`factory-skill`、`machine-skill`、`seecode`、`anatomy`、`anima`。独立的 Vibe 图表用 `paper` 或指定 `paper:sankey` 等 [类型](motion/charts.json)。没有指定时尊重页面的选择。
+- 只体验时在首页打开 `?demo=animation` 或 `?demo=charts` 即可，不发起模型请求。七个外部 Skill 在本机作为绘图参考使用。缺项时查[安装和边界](docs/animation.md)，不能把自研图表称为第三方付费版，也不要运行模型输出的脚本。
 
 ## 其他常见操作
 

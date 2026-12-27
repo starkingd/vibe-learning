@@ -33,8 +33,11 @@ process.exit(${exitCode});
 
 const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'vl-adapter-test-'));
 
-test.after(() => {
-  fs.rmSync(tmpDir, { recursive: true, force: true, maxRetries: 5, retryDelay: 120 });
+test.after(async () => {
+  // The last Windows CLI may hold its working directory briefly after its final event.
+  assert.equal(path.dirname(tmpDir),path.resolve(os.tmpdir()));
+  assert.ok(path.basename(tmpDir).startsWith('vl-adapter-test-'));
+  await fs.promises.rm(tmpDir, { recursive: true, force: true, maxRetries: 6, retryDelay: 150 });
 });
 
 test('claude adapter: parses tool_use status + text_delta + result', async () => {
