@@ -227,9 +227,9 @@ const runner = `<script>
         for(const id of ['trace','stack','flow']){
           d.querySelector('[data-skill="'+id+'"]')?.click();
           if(!d.querySelector('.vi svg'))motionFail('自研动画未生成 '+id);
-          const control=d.querySelector('.vi-toggle button:last-child');
+          const control=d.querySelector('.vi-toggle button:last-of-type');
           control?.click();
-          if(!d.querySelector('.vi-toggle button.vi-on:last-child'))motionFail('动画无法切换 '+id);
+          if(!d.querySelector('.vi-toggle button.vi-on:last-of-type'))motionFail('动画无法切换 '+id);
         }
         if(M.available.includes('teardown')){
           d.querySelector('[data-skill="teardown"]')?.click();

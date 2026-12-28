@@ -17,7 +17,15 @@
 .vm-extras{font:14px/1.5 var(--f-body,system-ui,sans-serif);margin-top:10px}
 .vm-extras>summary{padding:8px;cursor:pointer}
 .vm-extras .vm-list{margin-block:4px 10px}
-.vm-example .vi svg{max-height:clamp(170px,29vh,355px)}
+.vm-example .vi svg{max-height:clamp(180px,29vh,355px)}
+.vm-example .vi svg[viewBox="0 0 720 491"]{max-height:clamp(300px,46vh,410px)}
+@container (width >= 670px){
+  .vi:has(svg[viewBox="0 0 720 491"]) .vi-list{flex-direction:column}
+  .vi:has(svg[viewBox="0 0 720 491"]) .vi-list button{width:100%;text-align:left}
+  .vi svg[viewBox="0 0 720 491"]{float:left;width:65%;margin:4px 1% 2px 0}
+  .vi:has(svg[viewBox="0 0 720 491"]) .vi-compare{display:block;overflow:hidden}
+  .vi:has(svg[viewBox="0 0 720 491"])::after{display:block;clear:both;content:""}
+}
 .vm-example .vi .vi-compare{margin-top:7px}
 .vm-example .vi .vi-compare>div{padding:7px 10px}
 .vm-example .vi{padding:14px}
