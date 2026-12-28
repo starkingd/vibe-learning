@@ -12,7 +12,8 @@
   if(!valid(current))current='basic';
   const title=v=>v==='basic'?'基础版':v==='auto'?'Agent 自动':v.startsWith('paper:')?M.paper.byId.get(v.slice(6))[1]:M.catalog.find(s=>s.id===v)?.name;
   const reflect=()=>{
-    trigger.textContent='动画 · '+title(current);
+    const slow=M.catalog.some(item=>item.id===current&&!item.local&&item.id!=='paper');
+    trigger.textContent='动画 · '+title(current)+(slow?' · 逐图制作':'');
     trigger.title=trigger.textContent;
     trigger.dataset.level=current==='basic'?'basic':'plus';
     trigger.setAttribute('aria-label','动画效果，'+(current==='basic'?'基础版':'升级版，'+title(current)));
@@ -65,7 +66,7 @@
     select.onchange=()=>choose(select.value);
     const buttons=new Map();
     const extras=element('details','vm-extras');
-    extras.append(element('summary','','手动选用其他工具'));
+    extras.append(element('summary','','其他工具与图表'));
     const details=element('div','vm-list');
     extras.append(details);
     for(const item of [{id:'auto',name:'Agent 自动选择',label:'逐图判断',ready:true},...M.catalog]){
@@ -77,6 +78,8 @@
     }
     list.append(extras);
     if(M.catalog.some(o=>!o.ready))details.append(element('small','','原版工具需单独安装，授权范围见动画说明。'));
+    const cost=element('p','vm-cost','第三方动画会在讲解完成后逐图调用模型，可能需要几分钟。想先看结构，可直接选「拆结构」。');
+    cost.hidden=true;
     const status=element('p','vm-help'),footer=element('footer'),result=element('div','vm-result');
     status.setAttribute('role','status');
     const confirm=button(one?'生成预览':'应用',async()=>{
@@ -113,7 +116,7 @@
       confirm.disabled=false;result.hidden=true;result.replaceChildren();grid.hidden=false;back.hidden=true;choose(value);
     },'vm-plain');
     result.hidden=back.hidden=true;
-    footer.append(status,back,confirm);right.append(select,info,example);grid.append(list,right);
+    footer.append(status,back,confirm);right.append(select,info,cost,example);grid.append(list,right);
     body.append(row,help,grid,result);dialog.append(header,body,footer);
     function choose(v){
       dialog.classList.remove('vm-wide');
@@ -123,7 +126,9 @@
       help.hidden=!isBasic;grid.hidden=isBasic;
       const local=id==='auto'||M.native(id);
       if(!isBasic&&!local)extras.open=true;
-      status.textContent=isBasic?'仅影响本标签页之后的问题':local?'与讲解一起生成 · 本机绘制':id==='paper'?'自研图表 · 数据保留在本次预览':'手动工具 · 每幅动画另需模型制作';
+      cost.hidden=isBasic||local||id==='paper';
+      confirm.textContent=one?'生成预览':!cost.hidden?'应用逐图制作':'应用';
+      status.textContent=isBasic?'仅影响本标签页之后的问题':local?'随讲解生成 · 无需再次调用模型':id==='paper'?'自研图表 · 数据保留在本次预览':'每幅图另调模型 · 可能需数分钟';
       for(const [name,b] of buttons)b.setAttribute('aria-pressed',String(name===id));
       example.replaceChildren();select.hidden=id!=='paper';
       if(isBasic)return;

@@ -1,12 +1,12 @@
 #!/bin/bash
 # Vibe Learning（跨平台多 Agent 版）：macOS / Linux 一键安装与更新
 #
-#   curl -fsSL https://raw.githubusercontent.com/kyonefq/vibe-learning/main/install.sh | bash
+#   curl -fsSL https://raw.githubusercontent.com/starkingd/vibe-learning/main/install.sh | bash
 #
 set -euo pipefail
 
 main() {
-  REPO="${VIBE_LEARNING_REPO:-kyonefq/vibe-learning}"
+  REPO="${VIBE_LEARNING_REPO:-starkingd/vibe-learning}"
   BRANCH="${VIBE_LEARNING_BRANCH:-main}"
   DATA="${VIBE_LEARNING_HOME:-$HOME/.vibe-learning}"
   DIR="${VIBE_LEARNING_DIR:-$DATA/skill}"

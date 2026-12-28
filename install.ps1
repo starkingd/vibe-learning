@@ -1,10 +1,10 @@
 ﻿# Vibe Learning（跨平台多 Agent 版）：Windows 一键安装与更新
 #
-#   irm https://raw.githubusercontent.com/kyonefq/vibe-learning/main/install.ps1 | iex
+#   irm https://raw.githubusercontent.com/starkingd/vibe-learning/main/install.ps1 | iex
 #
 $ErrorActionPreference = 'Stop'
 
-$Repo = if ($env:VIBE_LEARNING_REPO) { $env:VIBE_LEARNING_REPO } else { 'kyonefq/vibe-learning' }
+$Repo = if ($env:VIBE_LEARNING_REPO) { $env:VIBE_LEARNING_REPO } else { 'starkingd/vibe-learning' }
 $Branch = if ($env:VIBE_LEARNING_BRANCH) { $env:VIBE_LEARNING_BRANCH } else { 'main' }
 $DataDir = if ($env:VIBE_LEARNING_HOME) { $env:VIBE_LEARNING_HOME } else { Join-Path $HOME '.vibe-learning' }
 $InstallDir = if ($env:VIBE_LEARNING_DIR) { $env:VIBE_LEARNING_DIR } else { Join-Path $DataDir 'skill' }

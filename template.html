@@ -1700,7 +1700,7 @@ body.pulling #main .pull-over { outline-style:solid; background:var(--accent-sof
     const question=batch.map(m=>m.q).join('\n');
     const draft=S.draft?.t===t ? S.draft : first;
     const fresh=!pageQAs(t).length;
-    const p={q:question,t,anchor:fresh?draft.anchor:undefined,retell:fresh?draft.retell:undefined,card:first.card,near:first.near,animation:first.animation,
+    const p={id:newId(),q:question,t,anchor:fresh?draft.anchor:undefined,retell:fresh?draft.retell:undefined,card:first.card,near:first.near,animation:first.animation,
       batch,text:'',status:'',started:Date.now(),ctl:new AbortController()};
     running.set(t,p);
     const request=batch.length===1 ? question :
@@ -1721,7 +1721,14 @@ body.pulling #main .pull-over { outline-style:solid; background:var(--accent-sof
           if (!p.frame) p.frame = requestAnimationFrame(() => { p.frame = 0; if (pendingFor(t)===p) renderPending(p); });
         },
         onStatus: (st, reset, checkpoint) => {
-          if (typeof checkpoint==='string') {p.checkpoint=checkpoint;p.authorStarted=Date.now()}
+          if (typeof checkpoint==='string' && checkpoint) {
+            p.checkpoint=checkpoint;
+            p.authorStarted??=Date.now();
+            p.text=checkpoint;
+            queueCheckpoint(p);
+            renderPending(p);
+            renderComposer();
+          }
           p.status = st;
           if (reset) { p.text = ''; renderPending(p); } else renderPendingStatus(p);
         },
@@ -1734,8 +1741,9 @@ body.pulling #main .pull-over { outline-style:solid; background:var(--accent-sof
     } catch (e) {
       const code = p.ctl.signal.aborted ? 'cancelled' : (e && e.code) || 'upstream_error';
       const blocks = toBlocks(parseObjects(p.checkpoint || (e && e.text) || p.text), '');
-      if (p.checkpoint && blocks.length && (p.keep || code!=='cancelled')) {
-        for (const b of blocks) if (b.t==='view') delete b.motion;
+      if (p.checkpoint && blocks.length && !p.restart) {
+        // A stop during authoring must not discard the completed explanation or prior scenes.
+        for (const b of blocks) if (b.t==='view'&&!b.motion?.artifact) delete b.motion;
         await settle(p,blocks);
       } else if (blocks.length && code !== 'cancelled') await settle(p, blocks, true);
       else {
@@ -1748,23 +1756,105 @@ body.pulling #main .pull-over { outline-style:solid; background:var(--accent-sof
     } finally {
       clearInterval(tick);
       running.delete(t);
+      if (!running.size && S.missedSnapshot) {
+        S.missedSnapshot=false;
+        S.db?.refresh?.();
+      }
       renderComposer();
       drainQueue(t);
     }
   }
+  function answerRecord(p,blocks,interrupted) {
+    p.id??=newId();
+    p.at??=now();
+    const qa={id:p.id,at:p.at,q:p.q,thread:p.t||undefined,near:p.near||undefined,
+      anchor:p.anchor||undefined,retell:p.retell||undefined,blocks,interrupted:interrupted||undefined};
+    if(p.batch.length>1)qa.messages=p.batch.map(({q,at})=>({q,at}));
+    return qa;
+  }
+  function queueCheckpoint(p) {
+    if(!S.db)return;
+    const blocks=toBlocks(parseObjects(p.checkpoint),'');
+    if(!blocks.length)return;
+    Motion.finish(blocks,p.animation,Motion.available);
+    for(const b of blocks)if(b.t==='view'&&!b.motion?.artifact){
+      delete b.motion;
+      delete b.motionFallback;
+    }
+    const qa=answerRecord(p,blocks);
+    qa.animationPending=true;
+    // Serialize saves for the same answer. A slow earlier PUT must never undo a finished scene.
+    p.saving=(p.saving||Promise.resolve()).then(async()=>{
+      p.saved=(await saveProgress(p,qa))||p.saved;
+      if(p.saved&&!p.finished)renderPendingStatus(p);
+    });
+  }
+  async function saveProgress(p,qa) {
+    if(p.saved && S.db?.doc('qa/'+qa.id).get) {
+      // Keep highlights, chosen versions and extra notes added from a second tab.
+      try {
+        const previous=await S.db.doc('qa/'+qa.id).get();
+        if(!previous || previous.id!==qa.id || !previous.animationPending)return false;
+        const merged={...previous,blocks:previous.blocks.map((old,i)=>{
+          const fresh=qa.blocks[i];
+          if(old.t!=='view'||fresh?.kind!==old.kind)return old;
+          const block={...old};
+          delete block.motion;
+          delete block.motionFallback;
+          if(fresh.motion)block.motion=fresh.motion;
+          if(fresh.motionFallback)block.motionFallback=true;
+          return block;
+        })};
+        if(!qa.animationPending)delete merged.animationPending;
+        Object.assign(qa,merged);
+      } catch { toast('更新动画时没能读到原回答，已保留上次保存的讲解。'); return false; }
+    }
+    return saveQA(qa);
+  }
   async function settle(p, blocks, interrupted) {
     Motion.finish(blocks,p.animation,Motion.available);
+    if(p.saving)await p.saving;
     p.finished=true;
-    const qa = { id: newId(), at: now(), q: p.q, thread: p.t || undefined, near: p.near || undefined, anchor: p.anchor || undefined, retell: p.retell || undefined, blocks, interrupted: interrupted || undefined };
-    if (p.batch.length>1) qa.messages=p.batch.map(({q,at})=>({q,at}));
+    const qa=answerRecord(p,blocks,interrupted);
     const prefix=pendingId(p)+':';
     for (const k of Object.keys(S.stepAt)) if (k.startsWith(prefix)) { S.stepAt[qa.id + ':' + k.slice(prefix.length)] = S.stepAt[k]; delete S.stepAt[k]; }
     S.qas.push(qa);
     if (S.draft && S.draft.t === p.t) S.draft = null;
     renderStream();
-    await saveQA(qa);
+    await saveProgress(p,qa);
   }
 
+  // A bookmark contains only local IDs and positions. Never cache prompts, SVG, or model output here.
+  function rememberPanel(fig) {
+    if(!S.db||!fig?.closest('#main')||document.visibilityState==='hidden')return;
+    const step=fig.querySelector('.st');
+    const key=step?.dataset.key||'';
+    const record=fig.closest('article.qa')?.dataset.qa;
+    const p=pendingFor(S.page);
+    const qa=record || (p&&fig.closest('.a')?.id===pendingId(p)?p.id:null);
+    const block=fig.dataset.block!=null?Number(fig.dataset.block):Number(key.split(':')[1]);
+    if(!qa||!Number.isInteger(block)||block<0)return;
+    const mark={qa,block,step:step?cursorOf(step):0};
+    local.set('panel',mark);
+  }
+  function openSavedPanel(mark) {
+    const qa=mark&&qaById(mark.qa);
+    if(!qa||!Number.isInteger(mark.block)||mark.block<0||!Number.isInteger(mark.step)||mark.step<0)return false;
+    const block=answerBlocks(qa)[mark.block];
+    if(block?.t!=='view'||!['steps','draw'].includes(block.kind))return false;
+    const t=pageOf(qa);
+    if(t!==S.page) {
+      enter(t);
+      try { history.replaceState({...here(),t},'',location.pathname+location.search+(t?'#t='+encodeURIComponent(t):'')); } catch {}
+    }
+    show({});
+    const fig=$('qa-'+qa.id)?.querySelector('.a > figure[data-block="'+mark.block+'"]');
+    if(!fig)return false;
+    const step=fig.querySelector('.st');
+    if(step)playPosition(step,mark.step,true);
+    centerReading(step||fig);
+    return true;
+  }
   // ---------- 存储（本机服务，见 serve.mjs） ----------
   async function saveQA(qa) {
     if (!S.db) return false;
@@ -1809,7 +1899,7 @@ body.pulling #main .pull-over { outline-style:solid; background:var(--accent-sof
     // 课程里：预先放好的笔记带 lesson；学习者在笔记某一块旁边问的（near），接在那一块后面，往里缩一点
     const cls = isLesson(qa) ? ' lesson' : !qa.thread && qa.near && COURSE() ? ' asked' : '';
     return '<article class="qa' + cls + '" id="qa-' + esc(qa.id) + '" data-qa="' + esc(qa.id) + '"><div class="q">' + esc(qa.q) + '</div>' +
-      '<div class="a">' + inner + (qa.interrupted ? '<p class="hint">回答中断了，上面是收到的部分。</p>' : '') + rt + '</div></article>';
+      '<div class="a">' + inner + (qa.animationPending ? '<p class="hint">讲解和原图已保存，动画尚未完成。</p>' : qa.interrupted ? '<p class="hint">回答中断了，上面是收到的部分。</p>' : '') + rt + '</div></article>';
   }
   // 一页的问答。课程的开头那一页：这一集的标题，然后笔记一块一块排下来，分三段；
   // 学习者在某一块旁边问的（near），接在那一块后面；正在回答的也放在那里
@@ -1946,7 +2036,7 @@ body.pulling #main .pull-over { outline-style:solid; background:var(--accent-sof
   }
   function statusText(p) {
     if (!p) return '';
-    const hint=p.authorStarted && Date.now()-p.authorStarted>90000 ? '讲解已完成，可先保留原图 · ' : '';
+    const hint=p.saved ? '讲解已保存 · ' : p.authorStarted ? '讲解已完成 · ' : '';
     return hint + (p.status || p.phase || (p.text ? '在写' : '在想')) + ' · ' + Math.round((Date.now() - p.started) / 1000) + ' 秒';
   }
   function renderStream(scroll) {
@@ -3161,7 +3251,7 @@ body.pulling #main .pull-over { outline-style:solid; background:var(--accent-sof
       st.after(pane);
       renderForkFrame(pane,frame);
     }
-    if (!quiet) { layoutRail(); centerReading(st); }
+    if (!quiet) { rememberPanel(fig); layoutRail(); centerReading(st); }
   }
   function installVersions(qa) {
     if (!arr(qa.versions).length) return;
@@ -3533,6 +3623,7 @@ body.pulling #main .pull-over { outline-style:solid; background:var(--accent-sof
     if (pic) setLayers(pic,k);
     if (st.dataset.key) S.stepAt[st.dataset.key] = k;
     if (!quiet) {
+      rememberPanel(st.closest('figure'));
       layoutRail();
       if (st.closest('#main')) centerReading(st);
     }
@@ -3582,6 +3673,9 @@ body.pulling #main .pull-over { outline-style:solid; background:var(--accent-sof
     return best;
   }
   const webFigures = () => [...document.querySelectorAll('#main .qa .a > .view-fig')];
+  $('stream').addEventListener('click',ev=>{
+    if(ev.target.closest('.vi,.vm-visual'))rememberPanel(ev.target.closest('figure'));
+  },true);
   const animationPicker=$('animation-picker');
   let animationRows=[], currentAnimation=null;
   function animationButtons(active) {
@@ -4098,10 +4192,17 @@ body.pulling #main .pull-over { outline-style:solid; background:var(--accent-sof
     if (svc) {
       let first = true;
       svc.db.collection('qa').orderBy('at').onSnapshot((s) => {
-        if (running.size) return;
+        if (running.size) { S.missedSnapshot=true; return; }
         S.qas = s.docs.map((d) => d.data()).filter((q) => q && q.id);
         if (S.draft && S.draft.retell && pageQAs(S.draft.t).length) S.draft = null;
-        if (first) { first = false; show({ qa: hashParam('q') || undefined, fig: hashParam('i') || undefined }); askFromHome(); } else renderStream();
+        if (first) {
+          first = false;
+          const plain=!location.hash&&!new URLSearchParams(location.search).has('ask')&&!here().rt;
+          if(!plain||!openSavedPanel(local.get('panel',null))){
+            show({ qa: hashParam('q') || undefined, fig: hashParam('i') || undefined });
+          }
+          askFromHome();
+        } else renderStream();
       });
     }
     renderComposer();
@@ -4155,7 +4256,9 @@ body.pulling #main .pull-over { outline-style:solid; background:var(--accent-sof
     setInterval(() => { if (document.visibilityState !== 'hidden') poll(); }, 2000);
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') poll(); });
     const db = {
+      refresh: () => { for(const s of subs)fire(s); },
       doc: (key) => ({
+        get: () => call('api/doc?path='+q(key)).then(r=>r.data),
         set: (data) => call('api/doc?path=' + q(key), body('PUT', data)).then((x) => { poll(); return x; }),
         delete: () => call('api/doc?path=' + q(key), { method: 'DELETE' }).then((x) => { poll(); return x; }),
       }),

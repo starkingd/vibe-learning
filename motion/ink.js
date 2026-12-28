@@ -6,7 +6,7 @@
   const range=(a,b)=>Array.from({length:a},(_,i)=>b(i)).join('');
   const styles = {
     trace:{
-      sample:{skill:'trace',title:'为什么一关开关，电磁铁就松开了？',a:'闭合电路',b:'断开电路',
+      sample:{skill:'trace',title:'断电后，电磁铁为什么会松开回形针？',a:'闭合电路',b:'断开电路',
         items:[['开关','导线接通，形成闭合回路。','开关把电路断开了。','switch'],['线圈','电流通过线圈，产生磁场。','短暂过渡后，电流降至零。','wave'],['铁芯','铁芯被磁化，线圈的磁场增强。','磁场减弱，软铁芯的剩磁通常很小。','magnet'],['回形针','磁力足够大，回形针被吸住。','吸力不足以抵抗重力，回形针掉下。','clip']],cut:1},
       parse(m){
         const a=str(m.a,36),b=str(m.b,36);
@@ -36,7 +36,7 @@
             power:'M3-22L-16 2H-2L-6 22L17-5H3Z'
           };
           const move=id==='clip'&&off(x)?'translate(0 10) rotate(20)':'';
-          return Object.hasOwn(g,id)?'<path transform="'+move+'" d="'+g[id]+'" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>':
+          return Object.hasOwn(g,id)?'<path'+(move?' class="vi-drop"':'')+' transform="'+move+'" d="'+g[id]+'" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>':
             '<text y="10" text-anchor="middle" font-size="30" fill="currentColor">'+String(x+1).padStart(2,'0')+'</text>';
         }
         let svg=range(n-1,i=>{
@@ -47,7 +47,7 @@
         });
         svg+=range(n,i=>{
           const c=off(i)?mute:i===step?rust:ink;
-          return '<g transform="translate('+at(i)+' 70)" color="'+c+'">'+(i===step?'<circle class="vi-glow" r="46" fill="'+c+'" opacity=".15"/>':'')+
+          return '<g data-slot="'+i+'" transform="translate('+at(i)+' 70)" color="'+c+'">'+(i===step?'<circle class="vi-glow" r="46" fill="'+c+'" opacity=".15"/>':'')+
            '<circle r="36" fill="#fffef7" stroke="'+c+'" stroke-width="'+(step===i?4:2)+'"/>'+glyph(m.items[i][3],i)+
            '<text fill="'+c+'" y="77" text-anchor="middle" font-size="20" font-weight="700">'+String(i+1).padStart(2,'0')+'</text></g>';
         });
@@ -72,19 +72,47 @@
     const en=lang==='en',state={i:0,alt:0,spread:72,demand:100,pause:!!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches};
     const ui={en,btn:(name,action,value,on,label='')=>'<button type="button" data-action="'+action+'" data-v="'+value+'"'+(on?' class="vi-on"':'')+(label?' aria-label="'+e(label)+'"':' aria-pressed="'+!!on+'"')+'>'+e(name)+'</button>',
       figure:(inner,height,title)=>'<svg viewBox="0 0 720 '+height+'" role="img" aria-label="'+e(title)+'">'+inner+'</svg>'};
-    const render=()=>{
-      el.className='vi'+(state.pause?' vi-paused':'');
-      el.innerHTML='<div class="vi-top"><b>'+e(m.title)+'</b>'+ui.btn(state.pause?(en?'Play':'播放'):(en?'Pause':'暂停'),'pause',+!state.pause,false,en?'Toggle animation':'切换动画播放')+'</div>'+
-       styles[m.skill].draw(m,state,ui);
+    const style=styles[m.skill];
+    const playText=()=>state.pause?(en?'Play':'播放'):(en?'Pause':'暂停');
+    const render=(prev)=>{
+      // Retain the rotor angle when switching parts or changing their separation.
+      const angle=el.querySelector('.vi-turn')?.getAnimations?.()[0]?.currentTime;
+      el.className='vi vi-'+m.skill+(state.pause?' vi-paused':'');
+      el.innerHTML='<div class="vi-top"><b>'+e(m.title)+'</b>'+ui.btn(playText(),'pause',+!state.pause,false,playText())+'</div>'+
+       style.draw(m,state,ui);
+      el.querySelectorAll('[data-period]').forEach(path=>path.style.animationDuration=path.dataset.period+'s');
+      if(angle!=null)el.querySelectorAll('.vi-turn').forEach(part=>{
+        const spin=part.getAnimations?.()[0];
+        if(spin)spin.currentTime=angle;
+      });
+      if(prev&&!state.pause){
+        style.transition?.(el,m,prev,state);
+        if(prev.alt!==state.alt)el.querySelector('.vi-drop')?.animate?.(
+          [{transform:'translateY(-9px)'},{transform:'translateY(10px) rotate(20deg)'}],
+          {duration:460,easing:'ease-in'}
+        );
+      }
     };
     el.addEventListener('click',ev=>{
-      const b=ev.target.closest('button[data-action]');
+      const b=ev.target.closest('button[data-action],svg [data-slot]');
       if(!b)return;
-      const {action,v}=b.dataset;
+      const {action='i',v=b.dataset.slot}=b.dataset;
       if(!Object.hasOwn(state,action)||!Number.isFinite(+v))return;
+      if(action==='pause'){
+        state.pause=!state.pause;
+        el.classList.toggle('vi-paused',state.pause);
+        b.textContent=playText();
+        b.setAttribute('aria-label',playText());
+        b.dataset.v=String(+!state.pause);
+        return;
+      }
+      if(+v===state[action])return;
+      const previous={...state},navigation=b.closest('.vi-pager')&&b.getAttribute('aria-label');
       state[action]=+v;
-      render();
-      (el.querySelector('[data-action="'+action+'"][data-v="'+v+'"]')||el.querySelector('[data-action="'+action+'"]'))?.focus({preventScroll:true});
+      render(previous);
+      const target=navigation?el.querySelector('.vi-pager [aria-label="'+navigation+'"]'):
+        el.querySelector('[data-action="'+action+'"][data-v="'+v+'"]');
+      target?.focus({preventScroll:true});
     });
     render();node.replaceChildren(el);
     return true;

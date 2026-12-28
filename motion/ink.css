@@ -14,6 +14,7 @@
 .vi .vi-toggle{margin:8px 0}
 .vi svg{width:100%;height:auto;max-height:none;display:block;background:radial-gradient(#afc8c354 .8px,transparent 1px) 0 0/15px 15px;margin:10px auto}
 .vi svg[viewBox="0 0 720 491"]{max-height:360px}
+.vm-cost{margin:0 0 6px;color:var(--vm-ink,inherit);font-size:14px;line-height:1.55;border-left:3px solid #c57429;padding:3px 10px}
 .vm-extras{font:14px/1.5 var(--f-body,system-ui,sans-serif);margin-top:10px}
 .vm-extras>summary{padding:8px;cursor:pointer}
 .vm-extras .vm-list{margin-block:4px 10px}
@@ -35,6 +36,9 @@
 .vi .vi-compare>div{border-top:3px solid #bacac5;padding:10px 12px;background:#f1f2ea}
 .vi .vi-compare .is-focus{background:#fff1e5;border-color:#b74a1d}
 .vi small{display:block;font-size:13px;color:#305f62;font-weight:bold;margin-bottom:4px}
+.vi [data-slot]{cursor:pointer}
+.vi .vi-turn{animation:vi-turn 7s linear infinite}
+.vi .vi-through{transform-origin:184px 0}
 .vi .vi-run{animation:vi-travel .92s linear infinite}
 .vi .vi-glow{animation:vi-breathe 1.8s ease-in-out infinite alternate}
 .vi.vi-paused *{animation-play-state:paused!important;transition:none!important}

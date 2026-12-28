@@ -230,6 +230,13 @@ const runner = `<script>
           const control=d.querySelector('.vi-toggle button:last-of-type');
           control?.click();
           if(!d.querySelector('.vi-toggle button.vi-on:last-of-type'))motionFail('动画无法切换 '+id);
+          d.querySelector('.vi svg [data-slot="1"]')?.dispatchEvent(new MouseEvent('click',{bubbles:true}));
+          if(!d.querySelector('.vi-list button[data-v="1"].vi-on'))motionFail('点图没有同步讲解 '+id);
+          const figure=d.querySelector('.vi svg'),pause=d.querySelector('.vi [data-action="pause"]');
+          const paused=!!d.querySelector('.vi-paused');
+          pause?.click();
+          if(!pause||paused===!!d.querySelector('.vi-paused')||figure!==d.querySelector('.vi svg'))motionFail('暂停时丢失动画位置 '+id);
+          pause?.click();
         }
         if(M.available.includes('teardown')){
           d.querySelector('[data-skill="teardown"]')?.click();
@@ -1080,9 +1087,40 @@ const runner = `<script>
       if (!document.querySelector('.mblock.cur')?.textContent.includes('汇总小样')) out.push({where:'汇总新页',kind:'地图缺少新页',detail:''});
       $('map-close').click();
     },
+    async () => {
+      const app=window.__testApp, {S}=app;
+      const fail=kind=>out.push({where:'重新打开问答',kind,detail:''});
+      const original=S.db, history=new Map();
+      const p={id:'zz-draft',t:'',batch:[{id:'zz-flight'}],animation:'teardown',q:'检查逐图保存',started:Date.now(),ctl:new AbortController()};
+      const block=structuredClone(S.qas.find(x=>x.id==='zz-check').blocks.find(b=>b.kind==='steps'&&b.steps.length>1));
+      const source={...block,motion:{skill:'teardown',brief:'只供制作使用'}};
+      const done={...block,motion:{skill:'teardown',artifact:'1'.repeat(64)}};
+      S.db={doc:key=>({set:async qa=>history.set(key,structuredClone(qa)),get:async()=>structuredClone(history.get(key))})};
+      try {
+        p.checkpoint=JSON.stringify(source);
+        app.queueCheckpoint(p);
+        await p.saving;
+        const saved=history.get('qa/zz-draft');
+        if(!saved?.animationPending||saved.blocks[0].motion||saved.blocks[0].svg!==block.svg)return fail('制作前没有单独保存完整的原图');
+        S.qas.push(structuredClone(saved));
+        if(!app.openSavedPanel({qa:p.id,block:0,step:1}))fail('不能重新打开原图');
+        const st=document.querySelector('#qa-zz-draft .st');
+        if(!st||app.cursorOf(st)!==1)fail('没有回到原来的一步');
+        if(app.openSavedPanel({qa:p.id,block:-1,step:0}))fail('错误书签也生效了');
+        S.qas=S.qas.filter(x=>x.id!==p.id);
+        saved.qmarks=[{start:0,end:2}];
+        // Keep the final response offline in this fixture, even if an optional pack is installed.
+        const ok=window.VLMotion.available.includes('teardown');
+        if(!ok)window.VLMotion.available.push('teardown');
+        try { await app.settle(p,[done]); }
+        finally { if(!ok)window.VLMotion.available.pop(); }
+        const final=history.get('qa/zz-draft');
+        if(history.size!==1||final.animationPending||!final.blocks[0].motion?.artifact||!final.qmarks?.length)fail('完成后重复保存、丢失标记或缺少动画');
+      } finally { S.db=original; }
+    },
   ];
   let i = 0;
-  function next() {
+  async function next() {
     if (i === steps.length) {
       for (const e of window.__VL_ERRORS) out.push({ where: '-', kind: '脚本报错', detail: e });
       const pre = document.createElement('pre');
@@ -1091,14 +1129,14 @@ const runner = `<script>
       document.body.appendChild(pre);
       return;
     }
-    try { steps[i++](); } catch (e) { out.push({ where: '-', kind: '检查脚本出错', detail: String(e) }); }
+    try { await steps[i++](); } catch (e) { out.push({ where: '-', kind: '检查脚本出错', detail: String(e) }); }
     setTimeout(next, 400);
   }
   setTimeout(next, 2500);
 })();
 </script>`;
 
-const testPage=pageHtml.replace('  // ---------- 启动 ----------','  window.__testApp={S,renderComposer,renderStream,sourcePages,chainTo};').replace('<div class="app"', () => probe + '\n<div class="app"').replace(/<\/html>\s*$/, () => runner + '\n</html>\n');
+const testPage=pageHtml.replace('  // ---------- 启动 ----------','  window.__testApp={S,renderComposer,renderStream,sourcePages,chainTo,queueCheckpoint,settle,openSavedPanel,cursorOf};').replace('<div class="app"', () => probe + '\n<div class="app"').replace(/<\/html>\s*$/, () => runner + '\n</html>\n');
 if(inline){
   // Emit an offline fixture for the host's built-in browser. Never use the learner's server.
   const { createServer }=await import('node:http');
