@@ -253,6 +253,24 @@ const runner = `<script>
         d.querySelector('.vm-primary')?.click();
         if(M.current()!=='paper')motionFail('应用选择失败');
         M.set(was);
+        const testApp=window.__testApp,answer=testApp.S.qas.find(q=>q.id==='zz-check');
+        const original=answer.blocks.findIndex(b=>b.kind==='steps');
+        const demo={id:'zz-watch',q:'示例动画',upgradeOf:{qa:answer.id,block:original},
+          blocks:[{...answer.blocks[original],motion:window.VibeInk.styles.stack.sample}]};
+        testApp.S.qas.push(demo);
+        testApp.renderStream();
+        const scope=sample().querySelector('figure[data-block="'+original+'"]');
+        const open=scope?.querySelector('.step-head .vm-watch');
+        const before=pageOf(scope.querySelector('.st'));
+        if(!open||sample().querySelectorAll('.vm-watch').length!==1)motionFail('升级动画入口没有对应到唯一原图');
+        open?.click();
+        const viewer=document.querySelector('dialog.vm-viewer[open]');
+        if(!viewer?.querySelector('.vi-stack svg')||viewer.clientWidth<innerWidth*.68)motionFail('没有弹出已保存的升级动画');
+        viewer?.querySelector('.vm-close')?.click();
+        if(viewer?.open||pageOf(scope.querySelector('.st'))!==before)motionFail('关闭动画时丢失阅读进度');
+        testApp.S.qas=testApp.S.qas.filter(q=>q!==demo);
+        testApp.renderStream();
+        if(sample().querySelector('.vm-watch'))motionFail('已移除动画还有亮起的入口');
       }
       const access=document.getElementById('access-btn');
       if (!access || !window.vlAccess) failStep('缺少源码权限入口');

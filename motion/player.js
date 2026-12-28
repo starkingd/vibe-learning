@@ -91,15 +91,82 @@
     observer.observe(root);sync();
   }
   const display=m=>m.skill==='paper'?'Vibe 图表 · '+M.paper.byId.get(m.chart)[1]:M.catalog.find(x=>x.id===m.skill)?.name||m.skill;
-  function player(fig,b,upgrade=null,compact=false){
+  function watchButton(fig,versions){
+    const opener=button('看动画',()=>openViewer(opener,versions),'vm-watch');
+    opener.setAttribute('aria-haspopup','dialog');
+    opener.title='查看升级动画 · '+display(versions[0].m);
+    opener.dataset.vlExtra='';
+    let head=fig.querySelector(':scope > .step-head');
+    if(!head){
+      head=element('div','vm-fig-head');
+      const title=fig.querySelector(':scope > .vt');
+      fig.prepend(head);
+      if(title)head.append(title);
+    }
+    head.insertBefore(opener,head.querySelector('[data-step-ask]'));
+  }
+  function openViewer(opener,versions){
+    const dialog=element('dialog','vm-dialog vm-viewer');
+    dialog.id='vm-viewer';
+    dialog.setAttribute('aria-labelledby','vm-viewer-title');
+    const header=element('header'),title=element('h2');
+    title.id='vm-viewer-title';
+    const stage=element('div','vm-body vm-watch-body');
+    const close=button('关闭',()=>dialog.close(),'vm-close');
+    const replay=button('重播',()=>show(current),'vm-plain');
+    let current=0;
+    header.append(title);
+    if(versions.length>1){
+      const select=element('select');
+      select.setAttribute('aria-label','切换动画版本');
+      versions.forEach(({m},i)=>select.add(new Option((i===0?'最新':'版本 '+(versions.length-i))+' · '+display(m),String(i))));
+      select.onchange=()=>show(Number(select.value));
+      header.append(select);
+    }
+    header.append(replay,close);
+    dialog.append(header,stage);
+    const remove=()=>{
+      if(dialog.open)return;
+      dialog.remove();
+      if(opener.isConnected)opener.focus({preventScroll:true});
+    };
+    dialog.addEventListener('close',remove,{once:true});
+    dialog.addEventListener('keydown',e=>{
+      e.stopPropagation();
+      if(e.key==='Escape'){e.preventDefault();dialog.close()}
+    });
+    dialog.addEventListener('click',e=>{
+      if(e.target!==dialog)return;
+      const r=dialog.getBoundingClientRect();
+      if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)dialog.close();
+    });
+    function show(index){
+      current=index;
+      const {block,m}=versions[index];
+      title.textContent=block.title||display(m)||'升级动画';
+      title.title=title.textContent;
+      stage.replaceChildren();
+      stage.scrollTop=0;
+      stage.classList.toggle('vm-cinema',!!m.artifact);
+      if(m.artifact)showScene(stage,m.skill,m.artifact,title.textContent,true);
+      else if(M.native(m.skill))globalThis.VibeInk.mount(stage,m);
+      else player(stage,block);
+    }
+    document.body.append(dialog);
+    dialog.showModal();
+    close.focus({preventScroll:true});
+    show(0);
+  }
+  function player(fig,b,upgrade=null,compact=false,versions=[]){
     if(!fig || fig.querySelector(':scope > .vm-player'))return;
     const m=M.normalize(b?.motion);
     if(!m&&!upgrade)return;
     const root=element('div','vm-player');root.dataset.vlExtra='';
     const bar=element('div','vm-controls vm-top');
-    const change=upgrade&&button(m?'换个 Skill':'升级动画',upgrade,'vm-change');
+    if(versions.length)watchButton(fig,versions);
+    const change=upgrade&&button(m||versions.length?'换个 Skill':'升级动画',upgrade,'vm-change');
     if(!m){
-      if(b.motionFallback)bar.append(element('span','vm-muted','已保留基础图，可再次升级'));
+      if(b.motionFallback&&!versions.length)bar.append(element('span','vm-muted','已保留基础图，可再次升级'));
       bar.append(change);root.append(bar);fig.append(root);return;
     }
     const label=element('strong','vm-name',display(m));
@@ -150,7 +217,7 @@
   }
   // One origin-isolated document per exhibit. Keep native kit controls and
   // the authored camera. Only the outer bounds scale to fit a narrow column.
-  function showScene(el,id,key,caption) {
+  function showScene(el,id,key,caption,viewer=false) {
     const stage=element('section','vm-film');
     const tools=element('div','vm-film-tools');
     const label=element('span','',caption||'互动作品');
@@ -159,7 +226,7 @@
     frame.title=caption||id;
     frame.setAttribute('sandbox','allow-scripts');
     frame.referrerPolicy='no-referrer';
-    frame.loading=key?'lazy':'eager';
+    frame.loading=key&&!viewer?'lazy':'eager';
     const src=key?'api/animation/'+id+'/'+key:'/motion/example/'+id;
     const message=element('p','vm-frame-message','正在载入…');
     const modal=el.closest('dialog');
@@ -178,7 +245,9 @@
       if(e.key==='Escape'&&stage.classList.contains('is-expanded')){e.preventDefault();e.stopPropagation();expand(false)}
     });
     tools.append(label,replay,zoom);
-    box.append(frame,message);stage.append(tools,box);el.append(stage);
+    box.append(frame,message);
+    if(!viewer)stage.append(tools);
+    stage.append(box);el.append(stage);
     const resize=()=>{
       const w=box.clientWidth,h=box.clientHeight;
       if(!w||!h)return;

@@ -128,3 +128,36 @@ body:has(.vm-film.is-expanded){overflow:hidden}
  .vm-film.is-expanded{padding:6px}
  .vm-dialog .vm-list small{min-width:13em}
 }
+
+
+/* A bright play action means that a finished animation is already available. */
+.vm-fig-head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.vm-fig-head .vt{flex:1;min-width:min(8em,100%);overflow-wrap:anywhere}
+.keepable .vm-fig-head{padding-right:38px}
+.view-fig .vm-watch{display:inline-flex;align-items:center;justify-content:center;flex:none;gap:6px;min-height:31px;padding:5px 10px;border:1px solid transparent;border-radius:8px;cursor:pointer;white-space:nowrap;background:var(--accent,#304acb);color:var(--accent-ink,#fff);font:600 13px/1.4 var(--f-body,system-ui,sans-serif)}
+.vm-watch::before{content:"";border:5px solid transparent;border-left:8px solid currentColor;border-right:0}
+.view-fig .vm-watch:hover{filter:brightness(1.12)}
+.view-fig .vm-watch:focus-visible,.vm-viewer button:focus-visible{outline:3px solid var(--accent,#304acb);outline-offset:3px}
+.vm-dialog.vm-viewer{width:min(1480px,96vw);height:min(1040px,93dvh);max-height:96dvh;padding:0;overscroll-behavior:contain}
+.vm-viewer::backdrop{background:rgb(7 16 39 / .64)}
+.vm-viewer header{padding:12px 16px;gap:8px;border-bottom:1px solid var(--vm-line)}
+.vm-viewer header h2{flex:1;min-width:0;font-size:16px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.vm-viewer header select{max-width:min(32vw,230px)}
+.vm-viewer header button{flex:none;min-height:34px}
+.vm-viewer .vm-close{color:var(--vm-fg);background:var(--vm-paper)}
+.vm-viewer .vm-watch-body{flex:1;min-height:0;min-width:0;padding:14px;display:flex;flex-direction:column}
+.vm-viewer .vm-watch-body>*{flex:none;margin-block:auto}
+.vm-viewer .vm-watch-body.vm-cinema{overflow:hidden;display:block;padding:0}
+.vm-viewer .vm-film,.vm-viewer .vm-screen{width:100%;height:100%;max-height:none;aspect-ratio:auto;border-radius:0}
+.vm-viewer .vi>svg{max-height:48dvh}
+.vm-viewer .vi.vi-stack>svg{max-height:60dvh}
+@media(max-width:630px){
+  .vm-dialog.vm-viewer{width:98vw;height:95dvh;border-radius:12px}
+  .vm-viewer header{padding:9px;gap:4px}
+  .vm-viewer header h2{font-size:14px}
+  .vm-viewer header:has(select){flex-wrap:wrap}
+  .vm-viewer header:has(select) h2{flex-basis:100%}
+  .vm-viewer header select{max-width:54vw;margin-right:auto}
+  .vm-viewer .vm-watch-body{padding:6px}
+  .view-fig .vm-watch{padding-inline:8px;min-height:34px}
+}

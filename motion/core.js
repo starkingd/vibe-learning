@@ -53,7 +53,55 @@
     if (['spin','reverse','flow','pulse','lift','trace'].includes(name)) return {type:name};
     return null;
   }
+  // A saved upgrade is a separate answer. A title is only a fallback for older
+  // copies with a unique source on this page, never for a broken explicit link.
+  function upgrades(answers,name){
+    const byId=new Map(answers.map(a=>[a.id,a]));
+    const linked=new Map(), sources=new Map(), parents=new Map();
+    const valid=b=>b?.t==='view'&&['steps','draw'].includes(b.kind);
+    const copy=a=>a.upgradeOf||(/^图解 · .+ · .+$/.test(a.q)&&a.blocks?.length===1&&a.blocks[0]?.motion);
+    const blocks=a=>(Array.isArray(a.blocks)?a.blocks:[]).concat(...(Array.isArray(a.extra)?a.extra:[]).map(x=>x?.blocks||[]));
+    for(const a of answers){
+      if(copy(a))continue;
+      for(const b of blocks(a)){
+        if(!valid(b))continue;
+        const key=b.title||a.q;
+        if(key)sources.set(key,sources.has(key)?null:b);
+      }
+    }
+    for(const a of answers){
+      if(!copy(a))continue;
+      const ref=a.upgradeOf,b=a.blocks?.[0];
+      if(!valid(b))continue;
+      let parent;
+      if(ref){
+        const origin=byId.get(ref.qa);
+        if(origin&&Number.isInteger(ref.block)&&ref.block>=0)parent=blocks(origin)[ref.block];
+      }else{
+        const m=normalize(b.motion),suffix=m&&name(m);
+        const end=' · '+suffix;
+        if(suffix&&a.q.endsWith(end))parent=sources.get(a.q.slice('图解 · '.length,-end.length));
+      }
+      if(valid(parent)&&parent!==b)parents.set(b,parent);
+    }
+    // Answers are ordered by creation time. Keep the newest version first.
+    for(const a of [...answers].reverse()){
+      for(const b of blocks(a)){
+        if(!valid(b)||!b.motion)continue;
+        const m=normalize(b.motion);
+        if(!m||m.failed||!(m.artifact||native(m.skill)||m.skill==='paper'||scene(m)))continue;
+        const entry={block:b,m};
+        const seen=new Set();
+        for(let src=b;src&&!seen.has(src);src=parents.get(src)){
+          seen.add(src);
+          if(!linked.has(src))linked.set(src,[]);
+          linked.get(src).push(entry);
+        }
+      }
+    }
+    return linked;
+  }
   const data=globalThis.document?.getElementById('motion-data');
   const info=data ? JSON.parse(data.textContent) : {catalog:[],types:[]};
-  globalThis.VLMotion={...info,normalize,finish,scene,expectsScene,effect,skills,native};
+  globalThis.VLMotion={...info,normalize,finish,upgrades,scene,expectsScene,effect,skills,native};
 })();

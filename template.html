@@ -2070,7 +2070,8 @@ body.pulling #main .pull-over { outline-style:solid; background:var(--accent-sof
     fixDrawings($('stream'));
     linkTimes($('stream'));
     applySteps($('stream'));
-    for (const qa of qs) { applyMarks(qa); applyAnchors(qa); installVersions(qa); installStepActions(qa); installMotion(qa); }
+    const upgrades=Motion.upgrades(qs,Motion.display);
+    for (const qa of qs) { applyMarks(qa); applyAnchors(qa); installVersions(qa); installStepActions(qa); installMotion(qa,upgrades); }
     indexAnimations(toc);
     document.querySelectorAll('.card-input').forEach((el) => { if (el.value) fit(el, 120); });
     const nextBody=document.querySelector('#rail .card.on .card-body');
@@ -2631,12 +2632,12 @@ body.pulling #main .pull-over { outline-style:solid; background:var(--accent-sof
   // 控件不计入正文偏移，切换原版和分支后取当前帧。
   // Upgrade one figure on demand, keep the base answer and anchors immutable.
   const Motion=window.VLMotion;
-  function installMotion(qa) {
+  function installMotion(qa,upgrades) {
     const root=answerOf(qa);
     if(!root)return;
     const blocks=answerBlocks(qa);
     for(const fig of root.querySelectorAll(':scope > .v-steps[data-block],:scope > .v-draw[data-block]')){
-      const block=blocks[+fig.dataset.block];
+      const index=+fig.dataset.block,block=blocks[index];
       if(!block)continue;
       Motion.player(fig,block,()=>Motion.open(async (animation,target,signal)=>{
         if(!ready())throw Error('未连上学习服务。');
@@ -2668,15 +2669,19 @@ body.pulling #main .pull-over { outline-style:solid; background:var(--accent-sof
         }
         Motion.player(target.querySelector('figure'),b);
         const copy={id:newId(),at:now(),q:'图解 · '+(block.title||qa.q)+' · '+Motion.display(b.motion),
-          thread:qa.thread,near:isLesson(qa)?qa.id:qa.near,blocks:[b]};
+          thread:qa.thread,near:isLesson(qa)?qa.id:qa.near,blocks:[b],upgradeOf:{qa:qa.id,block:index}};
         return async()=>{
           if(S.db ? !await saveQA(copy) : !window.__VL_DATA)return false;
           if(!qaById(copy.id))S.qas.push(copy);
           renderStream();
-          $('qa-'+copy.id)?.scrollIntoView({block:'nearest'});
+          const play=answerOf(qa)?.querySelector('figure[data-block="'+index+'"] .vm-watch');
+          if(play){
+            play.scrollIntoView({block:'nearest'});
+            toast('动画已保存，点图旁的「看动画」可随时打开。');
+          }
           return true;
         };
-      }));
+      }),false,upgrades.get(block));
     }
   }
 

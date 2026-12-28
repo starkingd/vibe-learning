@@ -72,3 +72,32 @@ test('manual scene creation attaches only the requested question and the selecte
   assert.ok(prompt.includes('assets/examples/coffeeTime.js'));
   assert.ok(!prompt.includes('references/clock.md'));
 });
+
+
+test('saved animations stay on their own source figure, even across repeated upgrades',()=>{
+  const index=answers=>ctx.VLMotion.upgrades(answers,m=>m.skill);
+  const fig=()=>({t:'view',kind:'draw',title:'同名示意图'});
+  const source={id:'source',blocks:[fig(),fig()]};
+  const first={id:'first',upgradeOf:{qa:'source',block:1},blocks:[{...fig(),motion:styles.stack.sample}]};
+  const second={id:'second',upgradeOf:{qa:'first',block:0},blocks:[{...fig(),motion:styles.trace.sample}]};
+  const links=index([source,first,second]);
+  assert.equal(links.has(source.blocks[0]),false);
+  assert.equal(links.get(source.blocks[1]).length,2);
+  assert.equal(links.get(source.blocks[1])[0].m.skill,'trace');
+  assert.equal(links.get(source.blocks[1])[1].m.skill,'stack');
+  assert.equal(index([source,second]).has(source.blocks[1]),false);
+});
+
+test('legacy upgrades require an unambiguous source and a usable player',()=>{
+  const index=answers=>ctx.VLMotion.upgrades(answers,m=>m.skill);
+  const original={t:'view',kind:'steps',title:'分层图'};
+  const item={id:'old',q:'图解 · 分层图 · teardown',blocks:[{...original,motion:{skill:'teardown',artifact:'a'.repeat(64)}}]};
+  const qa={id:'q',blocks:[original]};
+  assert.equal(index([qa,item]).get(original)[0].m.artifact,'a'.repeat(64));
+  assert.equal(index([qa,{id:'other',blocks:[{...original}]},item]).has(original),false);
+  assert.equal(index([qa,{...item,upgradeOf:{qa:'gone',block:0}}]).has(original),false);
+  item.blocks[0].motion={skill:'teardown',failed:'build'};
+  assert.equal(index([qa,item]).has(original),false);
+  item.blocks[0].motion={skill:'teardown',brief:'Not built yet'};
+  assert.equal(index([qa,item]).has(original),false);
+});
