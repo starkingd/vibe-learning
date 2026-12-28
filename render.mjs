@@ -32,7 +32,7 @@ export function renderTopic(dir, gpt=null, animationData=publicSkills(loadSkills
 // 页面代码最后改动的时间：模板或回答格式改了，开着的页面就刷新
 export function codeRev() {
   const m = (f) => { try { return fs.statSync(path.join(HERE, f)).mtimeMs; } catch { return 0; } };
-  return Math.max(m('template.html'), m('answer-spec.md'), m('home.html'), m('project-link.js'), m('gpt-picker.js'), m('source-access.js'),
+  return Math.max(m('template.html'), m('theme.css'), m('theme.js'), m('answer-spec.md'), m('home.html'), m('project-link.js'), m('gpt-picker.js'), m('source-access.js'),
     ...['core.js','picker.js','player.js','stage.js','paper.js','motion.css','charts.json','catalog.json'].map(f=>m('motion/'+f)));
 }
 

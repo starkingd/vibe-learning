@@ -26,7 +26,7 @@
     '#gpt-dialog header,#gpt-dialog footer{display:flex;align-items:center;justify-content:space-between;gap:6px}#gpt-dialog header{font-size:18px}',
     '#gpt-dialog label{display:block;margin:15px 0 6px;font-weight:600}#gpt-dialog select{width:100%;padding:10px 12px;border:1px solid var(--rule);border-radius:10px;color:var(--ink);background:var(--paper);font:inherit;cursor:pointer}',
     '#gpt-dialog button{cursor:pointer;font:inherit;border:0;background:none;color:var(--ink-2);padding:7px 0}#gpt-dialog button:hover{color:var(--accent)}#gpt-dialog header button{font-size:24px;line-height:1;padding:0 5px}',
-    '#gpt-dialog p{font-size:13px;color:var(--ink-2);margin:12px 0 18px}#gpt-dialog [type=submit]{background:#304acb;color:white;border-radius:10px;padding:9px 19px;font-weight:600}',
+    '#gpt-dialog p{font-size:13px;color:var(--ink-2);margin:12px 0 18px}#gpt-dialog [type=submit]{background:var(--accent);color:var(--accent-ink);border-radius:10px;padding:9px 19px;font-weight:600}',
     '@media(max-width:580px){#ask-form #gpt-picker{padding:0 6px;gap:4px}#ask-form #gpt-picker span{display:none}#gpt-picker{font-size:12px;gap:4px;padding:0 6px}}'
   ].join('');
   document.head.append(css);

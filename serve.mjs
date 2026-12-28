@@ -201,8 +201,8 @@ async function handle(req, res) {
     res.writeHead(200,{'Content-Type':url.pathname.endsWith('.css')?'text/css; charset=utf-8':'text/javascript; charset=utf-8','Cache-Control':'no-store'});
     return res.end(fs.readFileSync(path.join(HERE,url.pathname.slice(1))));
   }
-  if (['/project-link.js','/gpt-picker.js','/source-access.js'].includes(url.pathname) && req.method==='GET') {
-    res.writeHead(200,{'Content-Type':'text/javascript; charset=utf-8','Cache-Control':'no-store'});
+  if (['/project-link.js','/gpt-picker.js','/source-access.js','/theme.js','/theme.css'].includes(url.pathname) && req.method==='GET') {
+    res.writeHead(200,{'Content-Type':url.pathname.endsWith('.css')?'text/css; charset=utf-8':'text/javascript; charset=utf-8','Cache-Control':'no-store'});
     return res.end(fs.readFileSync(path.join(HERE,url.pathname.slice(1))));
   }
   if (req.method==='GET'&&parts.length===3&&parts[0]==='motion'&&parts[1]==='example') return sendScene(res,parts[2]);

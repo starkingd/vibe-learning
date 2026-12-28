@@ -28,6 +28,8 @@ const pageHtml = renderTopic(dir, {model:'gpt-test',effort:'high',models:[
   {id:'gpt-small',levels:['medium'],defaultEffort:'medium'}
 ]})
   .replaceAll('"/motion/', '"'+pathToFileURL(path.join(HERE,'motion')).href+'/')
+  .replace('"/theme.js"', '"' + pathToFileURL(path.join(HERE,'theme.js')).href + '"')
+  .replace('"/theme.css"', '"' + pathToFileURL(path.join(HERE,'theme.css')).href + '"')
   .replace('"/source-access.js"', '"' + pathToFileURL(path.join(HERE,'source-access.js')).href + '"')
   .replace('"/gpt-picker.js"', '"' + pathToFileURL(path.join(HERE,'gpt-picker.js')).href + '"')
   .replace('"/project-link.js"', '"' + pathToFileURL(path.join(HERE,'project-link.js')).href + '"')
@@ -214,6 +216,25 @@ const runner = `<script>
     () => {
       checkStream();
       const failStep=kind=>out.push({where:'图内追问',kind,detail:''});
+      const theme=document.getElementById('theme-button'),panel=document.getElementById('theme-panel');
+      const badTheme=kind=>out.push({where:'主题配色',kind,detail:''});
+      if(!theme||!panel)badTheme('缺少主题配色');
+      else{
+        const current=()=>getComputedStyle(document.documentElement).getPropertyValue('--accent');
+        const before=current();
+        theme.click();
+        const choices=panel.querySelectorAll('.palette button');
+        if(!panel.open||choices.length<6)badTheme('预设颜色不完整');
+        panel.querySelector('.palette [aria-pressed=false]')?.click();
+        if(current()===before)badTheme('没有实时预览主题');
+        const hex=panel.querySelector('#theme-hex');
+        hex.value='invalid';hex.dispatchEvent(new Event('input'));
+        if(!panel.querySelector('[type=submit]').disabled)badTheme('无效的色号可以提交');
+        hex.value='FFFF00';hex.dispatchEvent(new Event('input'));
+        if(panel.querySelector('[type=color]').value!=='#ffff00'||panel.querySelector('[type=submit]').disabled)badTheme('自定义颜色没有同步');
+        panel.querySelector('.cancel').click();
+        if(panel.open||current()!==before)badTheme('取消时没有恢复原配色');
+      }
       const motion=document.getElementById('motion-picker'), M=window.VLMotion;
       const motionFail=kind=>out.push({where:'动画效果',kind,detail:''});
       if(!motion||motion.hidden||!M||!sample().querySelector('.vm-change'))motionFail('缺动画入口或单图升级');
@@ -1164,7 +1185,7 @@ if(inline){
   const server=createServer((req,res)=>{
     if(req.url==='/'){res.setHeader('Content-Type','text/html; charset=utf-8');res.end(local);return}
     const file=req.url?.slice(1)||'';
-    if(!/^(?:(?:source-access|gpt-picker|project-link)\.js|motion\/[a-z]+\.(?:js|css)|vendor\/[a-z0-9_./-]+\.(?:js|css|woff2))$/i.test(file)||file.includes('..')){
+    if(!/^(?:(?:source-access|gpt-picker|project-link)\.js|theme\.(?:js|css)|motion\/[a-z]+\.(?:js|css)|vendor\/[a-z0-9_./-]+\.(?:js|css|woff2))$/i.test(file)||file.includes('..')){
       res.writeHead(404);res.end();return;
     }
     const type={js:'text/javascript',css:'text/css',woff2:'font/woff2'}[file.split('.').pop()];

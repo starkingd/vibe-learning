@@ -1,0 +1,72 @@
+/* Shared color controls. Keep the page visible during live previews. */
+#theme-button,#theme-panel button,#theme-panel .field {
+  display:inline-flex; align-items:center; justify-content:center; gap:7px;
+  font:inherit; line-height:1.4; color:var(--ink); background:var(--sheet);
+  border:1px solid var(--rule); border-radius:10px; cursor:pointer;
+}
+#theme-button {
+  flex:none; padding:7px 11px; color:var(--ink-2); font-size:13px; font-weight:550;
+}
+#theme-button::before {
+  content:""; width:14px; height:14px; border-radius:50%;
+  background:var(--action,var(--accent)); box-shadow:inset 0 0 0 1px #0002,0 0 0 3px var(--accent-soft);
+}
+#theme-button:hover,#theme-panel button:hover {border-color:var(--accent)}
+#theme-panel {
+  position:fixed; inset:64px 20px auto auto; margin:0; padding:0; width:min(358px,94vw);
+  max-height:calc(100dvh - 82px); overflow:auto; overscroll-behavior:contain;
+  background:var(--sheet); color:var(--ink); font:14px/1.5 var(--f-body,var(--body));
+  border:1px solid var(--rule); border-radius:18px; box-shadow:0 12px 44px #0002,0 2px 7px #0001;
+}
+#theme-panel::backdrop {background:rgb(0 0 0 / .06)}
+#theme-panel form {margin:0; padding:19px}
+#theme-panel header,#theme-panel .custom,#theme-panel footer {
+  display:flex; align-items:center; gap:9px; justify-content:space-between;
+}
+#theme-panel h2 {font:700 17px/1.4 var(--f-body,var(--body)); margin:0}
+#theme-panel button {padding:8px 15px; font-weight:550; font-size:13px}
+#theme-panel .reset {color:var(--accent); padding:4px 0; border:0; background:none}
+#theme-panel .palette {display:grid; grid-template-columns:repeat(3,1fr); gap:9px; margin:17px 0}
+#theme-panel .palette button {padding:9px 4px 7px; gap:6px; flex-direction:column; min-width:0}
+#theme-panel .palette button[aria-pressed=true] {
+  background:var(--accent-soft); color:var(--accent); border-color:var(--accent); box-shadow:0 0 0 1px var(--accent);
+}
+#theme-panel .palette span {
+  width:88%; height:25px; border-radius:6px; display:grid; place-items:center start;
+  background:linear-gradient(to right,var(--swatch) 55%,color-mix(in srgb,var(--swatch) 56%,white) 55% 80%,color-mix(in srgb,var(--swatch) 20%,white) 80%);
+}
+#theme-panel [aria-pressed=true] span::before {content:""; width:10px; height:5px; border:solid white; border-width:0 0 2px 2px; transform:translate(10px,-1px) rotate(-45deg)}
+#theme-panel .custom {padding-top:15px; border-top:1px solid var(--rule); font-weight:600}
+#theme-panel .field {padding:4px 8px 4px 5px; gap:9px}
+#theme-panel input {margin:0; padding:0; background:none; color:var(--ink); border:0; outline:none; font:500 14px/1.3 ui-monospace,monospace}
+#theme-panel [type=color] {width:30px; height:26px; cursor:pointer}
+#theme-panel [type=color]::-webkit-color-swatch-wrapper {padding:0}
+#theme-panel [type=color]::-webkit-color-swatch {border-radius:6px; border:1px solid #0002}
+#theme-panel [type=text] {width:8ch; text-transform:uppercase}
+#theme-panel p {margin:8px 0 0; font-size:13px; color:var(--r-contrast)}
+#theme-panel footer {margin-top:19px; justify-content:flex-end}
+#theme-panel [type=submit],:root[data-vl-theme] :is(.send,.vm-watch,.card-send,#btn-deck) {
+  background:var(--action,var(--accent)); color:var(--action-ink,var(--accent-ink)); border-color:color-mix(in srgb,var(--ink) 15%,var(--action,var(--accent)));
+  box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--ink) 13%,transparent);
+}
+#theme-panel [type=submit]:disabled {opacity:.52; cursor:default}
+#theme-panel .field:focus-within,#theme-panel button:focus-visible,#theme-button:focus-visible {outline:2px solid var(--accent); outline-offset:2px}
+:root[data-vl-theme] :is(.brand,.top .home) svg [fill="#2E44C6"] {fill:var(--brand)}
+:root[data-vl-theme] :is(.brand,.top .home) svg [stroke="#2E44C6"] {stroke:var(--brand)}
+:root[data-vl-theme] .atlas #ocean stop:first-child {stop-color:color-mix(in srgb,var(--brand) 42%,white)}
+:root[data-vl-theme] .atlas #ocean stop:nth-child(2) {stop-color:color-mix(in srgb,var(--brand) 78%,white)}
+:root[data-vl-theme] .atlas #ocean stop:nth-child(3) {stop-color:var(--brand)}
+:root[data-vl-theme] .atlas #ocean stop:last-child {stop-color:color-mix(in srgb,var(--brand) 72%,black)}
+:root[data-vl-theme] .atlas [fill="#283caa"] {fill:var(--brand)}
+:root[data-vl-theme] .atlas [fill="#5371f1"] {fill:color-mix(in srgb,var(--brand) 75%,white)}
+:root[data-vl-theme] .atlas :is([stroke="#193582"],[stroke="#182f72"],[stroke="#4369eb"]) {stroke:color-mix(in srgb,var(--brand) 66%,black)}
+@media(max-width:850px) {
+  .top #theme-button span {display:none}
+  .top #theme-button {padding:9px}
+}
+@media(max-width:560px) {
+  .mast #theme-button span {display:none}
+  .mast #theme-button {padding:9px}
+  #theme-panel {inset:auto 3vw 3vw auto; width:94vw; max-height:90dvh}
+}
+@media(max-height:450px) { #theme-panel {top:3dvh; bottom:auto; max-height:94dvh} }

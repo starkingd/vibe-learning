@@ -767,8 +767,8 @@ body.pulling #main .pull-over { outline-style:solid; background:var(--accent-sof
 .top .home svg { width:32px; height:32px; }
 .top .btn:not(.home), #step-dock .btn, .deck-nav .btn { border-radius:10px; }
 .top .btn:not(.home) { min-height:34px; }
-.top #btn-deck, .card-send { color:white; background:#304acb; border-color:#304acb; }
-.top #btn-deck:hover, .card-send:hover { background:#2138b2; }
+.top #btn-deck, .card-send { color:var(--action-ink,white); background:var(--action,#304acb); border-color:var(--action,#304acb); }
+.top #btn-deck:hover, .card-send:hover { background:var(--action,#2138b2); filter:brightness(.96); }
 #stream { padding-top:20px; }
 .a { border-radius:18px; gap:14px; padding:18px 20px; }
 .q { letter-spacing:-.02em; }
@@ -880,6 +880,7 @@ body.pulling #main .pull-over { outline-style:solid; background:var(--accent-sof
 #animation-picker .animation-list { padding:10px; font-size:14px; }
 #animation-picker button[data-animation] { min-height:44px; scroll-margin-top:64px; }
 </style>
+<link rel="stylesheet" href="/theme.css">
 
 <div class="app" id="app">
   <header class="top">
@@ -898,6 +899,7 @@ body.pulling #main .pull-over { outline-style:solid; background:var(--accent-sof
     <button type="button" id="btn-animations" class="btn animation-switch" aria-label="动画目录" title="动画目录" aria-haspopup="dialog" aria-controls="animation-picker" hidden><svg width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 4h16M2 10h7m-7 6h7"/><path d="m13 9 5 3.5-5 3.5z" fill="currentColor"/></svg><span>动画目录</span></button>
     <button type="button" class="btn" id="btn-synthesis" aria-haspopup="dialog" title="汇总页面，整理成一条完整动画" hidden>汇总</button>
     <button type="button" class="btn" id="btn-deck" aria-haspopup="dialog" hidden>演示</button>
+    <button type="button" id="theme-button" aria-label="主题配色" title="主题配色" aria-haspopup="dialog" aria-controls="theme-panel"><span>配色</span></button>
     <button type="button" class="btn" id="btn-map" title="所有页和问题画成一张地图">地图</button>
   </header>
 
@@ -999,6 +1001,7 @@ body.pulling #main .pull-over { outline-style:solid; background:var(--accent-sof
   <div class="animation-list"></div>
 </dialog>
 <script src="/_vendor/marked.min.js"></script>
+<script src="/theme.js"></script>
 <script defer src="/project-link.js"></script>
 <script src="/_vendor/purify.min.js"></script>
 <script src="/_vendor/katex/katex.min.js"></script>
@@ -4347,7 +4350,7 @@ body.pulling #main .pull-over { outline-style:solid; background:var(--accent-sof
   function pageChanged() {
     finishPull();
     const typing = $('ask-input').value.trim();
-    if (!running.size && !backlog.length && !typing && !forkDialog.open && !synth.open && !document.querySelector('#project-dialog[open],#gpt-dialog[open],#access-dialog[open],.vm-dialog[open]') && !Object.values(S.inputs).some(Boolean)) location.reload();
+    if (!running.size && !backlog.length && !typing && !forkDialog.open && !synth.open && !document.querySelector('#theme-panel[open],#project-dialog[open],#gpt-dialog[open],#access-dialog[open],.vm-dialog[open]') && !Object.values(S.inputs).some(Boolean)) location.reload();
     else toast('学习页更新了。手上的事做完后刷新页面，就能看到新版本。');
   }
 })();
