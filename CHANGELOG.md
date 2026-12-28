@@ -2,9 +2,15 @@
 
 [返回首页](README.md) · [在线试学](https://starkingd.github.io/vibe-learning/) · [查看完整提交历史](https://github.com/starkingd/vibe-learning/commits/main/)
 
+## 2026-12-28
+
+- **三套内置动画，全部免费。** [拆结构](https://starkingd.github.io/vibe-learning/#stack)可以拆合部件，[追因果](https://starkingd.github.io/vibe-learning/#trace)可以切换条件，[看流量](https://starkingd.github.io/vibe-learning/#flow)可以重算负荷和积压。点图中的对象就能切换讲解。线上和本机使用同一个播放器。
+- **随讲解一起画。** 选「Agent 自动选择」或手动指定其中一种，浏览器直接绘制回答里的数据。原有基础图解仍是默认选项。另有 [28 种图表和可选的第三方工具](docs/animation.md)。
+- **先保存讲解和原图。** 选择耗时的外部动画时，原图会先写入本机项目，制作完成后更新同一条回答。从首页重新进入时可恢复上次操作的图和步骤。
+
 ## 2026-12-26
 
-**可以先学一小节，再决定是否安装。** [月球轨道互动样例](https://starkingd.github.io/vibe-learning/) 有三步主线和两条可插入的追问。比较减速和停止的结果，试着把其中一个讲解加入主线，再恢复原版。页面不会调用模型或读取本机学习数据。[样例实现](https://github.com/starkingd/vibe-learning/commit/5031ae98ef496201040cf2abad695ad822c18e65)
+**可以先学一小节，再决定是否安装。** [月球轨道互动样例](https://starkingd.github.io/vibe-learning/moon.html) 有三步主线和两条可插入的追问。比较减速和停止的结果，试着把其中一个讲解加入主线，再恢复原版。页面不会调用模型或读取本机学习数据。[样例实现](https://github.com/starkingd/vibe-learning/commit/5031ae98ef496201040cf2abad695ad822c18e65)
 
 ## 2026-12-17
 

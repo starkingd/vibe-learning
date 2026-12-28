@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="description" content="翻三步看懂月球轨道，试试把追问插回图解。Vibe Learning 的免安装互动示例，不调用模型。">
+  <meta name="color-scheme" content="light dark">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'none'; base-uri 'none'; object-src 'none'; form-action 'none'">
+  <title>月亮为什么不会掉下来？ · Vibe Learning</title>
+  <link rel="canonical" href="https://starkingd.github.io/vibe-learning/moon.html">
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="zh_CN">
+  <meta property="og:url" content="https://starkingd.github.io/vibe-learning/moon.html">
+  <meta property="og:title" content="月亮为什么不会掉下来？ · Vibe Learning">
+  <meta property="og:description" content="翻三步看懂月球轨道，试试把追问插回图解。Vibe Learning 的免安装互动示例，不调用模型。">
+  <meta property="og:image" content="https://starkingd.github.io/vibe-learning/social.png">
+  <meta property="og:image:width" content="1280">
+  <meta property="og:image:height" content="640">
+  <meta property="og:image:alt" content="蓝色地球与月球的轨道，沿着轨迹逐步追问。">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="icon.svg">
+  <link rel="stylesheet" href="lesson.css">
+  <script src="lesson.js" defer></script>
+</head>
+<body>
+  <header>
+    <div class="wrap top">
+      <a class="brand" href="./index.html"><img width="34" height="34" alt="" src="icon.svg">Vibe Learning</a>
+      <a class="repo" href="https://github.com/starkingd/vibe-learning">GitHub ↗</a>
+      <a class="start" href="./index.html">← 互动动画</a>
+    </div>
+  </header>
+  <main class="wrap">
+    <div class="intro">
+      <div>
+        <p class="overline"><span></span>互动样例　/　轨道运动</p>
+        <h1>月亮为什么不会掉下来？</h1>
+      </div>
+      <button type="button" id="reset" hidden>恢复原版</button>
+    </div>
+    <noscript>请启用 JavaScript 播放分步图解，或在 <a href="https://github.com/starkingd/vibe-learning">GitHub 查看静态图</a>。</noscript>
+    <section class="lesson" aria-label="月球运动分步图解">
+      <div class="stage">
+        <svg id="space" viewBox="0 0 620 444" role="img" aria-labelledby="sceneTitle sceneDesc">
+          <title id="sceneTitle">从圆形轨道上的一点出发</title>
+          <desc id="sceneDesc">月球的初速度沿切线向右，地球引力指向地心。</desc>
+          <defs>
+            <radialGradient id="cosmos" cx=".43" cy=".54" r=".78">
+              <stop stop-color="#203e79"/><stop offset=".72" stop-color="#121f47"/><stop offset="1" stop-color="#0c1735"/>
+            </radialGradient>
+            <radialGradient id="atmosphere"><stop offset=".58" stop-color="#547dff" stop-opacity=".7"/><stop offset="1" stop-color="#457aff" stop-opacity="0"/></radialGradient>
+            <radialGradient id="ocean" cx=".3" cy=".2" r=".86"><stop stop-color="#80e7fe"/><stop offset=".48" stop-color="#487bfe"/><stop offset="1" stop-color="#1d37b1"/></radialGradient>
+            <linearGradient id="land" x1="0" x2=".7" y1="0" y2="1"><stop stop-color="#ecffdc"/><stop offset=".7" stop-color="#55ddc9"/><stop offset="1" stop-color="#37b2d4"/></linearGradient>
+            <radialGradient id="rock" cx=".32" cy=".22" r=".8"><stop stop-color="#fff5ba"/><stop offset=".62" stop-color="#ffdd70"/><stop offset="1" stop-color="#f8a840"/></radialGradient>
+            <clipPath id="globe"><circle r="51"/></clipPath>
+            <pattern id="grid" width="34" height="34" patternUnits="userSpaceOnUse"><path d="M0 34V0H34" fill="none" stroke="#a6cdff" stroke-width="1" opacity=".14"/></pattern>
+            <pattern id="starfield" width="223" height="157" patternUnits="userSpaceOnUse" fill="#d4e0ff">
+              <circle cx="37" cy="68" r="1.1"/><circle cx="89" cy="124" r=".7"/><circle cx="182" cy="37" r="1.2"/><circle cx="153" cy="130" r=".9"/><circle cx="81" cy="32" r=".65"/><circle cx="198" cy="79" r=".6"/><circle cx="16" cy="13" r=".55"/>
+            </pattern>
+            <g id="spark" fill="#ecf5ff"><path d="M0-6 1-1 5 0 1 1 0 6-1 1-5 0-1-1Z"/></g>
+            <g id="rockShape">
+              <circle r="22" fill="#ffe487" opacity=".12"/><circle r="16" fill="url(#rock)" stroke="#fff3c3" stroke-width="1.4"/>
+              <path fill="#d28c24" opacity=".54" d="M-8-6a4 4 0 1 1 8 0 4 4 0 1 1-8 0M3 5a3.5 3.5 0 1 1 7 0 3.5 3.5 0 1 1-7 0M-7 8a2 2 0 1 1 4 0 2 2 0 1 1-4 0"/>
+            </g>
+          </defs>
+          <path fill="url(#cosmos)" d="M0 0h620v444H0z"/>
+          <path fill="url(#grid)" d="M0 0h620v444H0z"/>
+          <path fill="url(#starfield)" opacity=".63" d="M0 0h620v444H0z"/>
+          <use href="#spark" x="74" y="182"/><use href="#spark" x="528" y="367"/><use href="#spark" x="125" y="385"/>
+          <g transform="translate(277 228)">
+            <circle r="165" fill="none" stroke="#aac3f9" stroke-width="1.7" stroke-dasharray="6 7" opacity=".65"/>
+            <circle r="82" fill="url(#atmosphere)"/>
+            <circle r="51" fill="url(#ocean)" stroke="#8fdbff" stroke-width="2.4"/>
+            <g clip-path="url(#globe)">
+              <path fill="url(#land)" d="M-55-26-37-47-18-39-22-31-11-26-14-17-21-15-30-5-23 0-25 5-37-1-45-9-56-9ZM-23 6-14 3-4 10 0 14-5 22-13 27-15 40-21 34-20 23-26 15ZM0-37 10-43 19-37 32-41 53-24 55-3 46 1 38-9 32-6 24-4 23 4 15-7 10-12 3-12-1-20-8-20-7-28 5-28ZM1-6 14-6 19 2 27 5 21 11 17 24 10 30 7 14-3 12-7 1ZM39 22 46 17 50 30 35 41 30 35Z"/>
+              <path fill="#101c78" opacity=".22" d="M17-56C60-12 15 58-52 20L-20 63H60V-56Z"/>
+              <path fill="none" stroke="#fff" stroke-width="2.5" opacity=".55" stroke-linecap="round" d="M-49-18q13-9 30-7M-36 8q13 7 26 6m26 19q12-2 21-11M-4-33q9-3 19 0"/>
+            </g>
+          </g>
+          <path id="track" fill="none" stroke="#ffdc70" stroke-width="3.8" stroke-linecap="round"/>
+          <g id="guides" fill="none" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <g id="velocity" stroke="#83e7fc"><path d="M298 63H456m-11-7 11 7-11 7"/></g>
+            <g id="pull" stroke="#ffae85"><path d="M277 88v63m-7-11 7 11 7-11"/></g>
+            <g id="gap" stroke="#a6c2fc" stroke-dasharray="3 7"><path d="M483 63 433.6 176"/></g>
+          </g>
+          <use id="origin" href="#rockShape" x="277" y="63" opacity=".32"/>
+          <use id="moon" href="#rockShape" x="277" y="63"/>
+          <g class="labels">
+            <text x="250" y="42" text-anchor="end" fill="#ffdf80">月球</text>
+            <text id="earthLabel" x="277" y="312" text-anchor="middle" fill="#e2edff">地球</text>
+            <text id="speedLabel" x="375" y="46" fill="#98ebff" text-anchor="middle">初速度</text>
+            <text id="gravityLabel" x="261" y="128" fill="#ffbb98" text-anchor="end">引力</text>
+            <text id="traceLabel" x="468" y="245" fill="#ffdf80">圆轨道</text>
+          </g>
+        </svg>
+        <button id="replay" aria-label="重播当前动画"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4v6h6M4 10a8.4 8.4 0 1 1 .5 6"/></svg>重播</button>
+      </div>
+      <div class="story">
+        <div id="explanation" aria-live="polite" aria-atomic="true">
+          <p id="eyebrow"></p>
+          <h2 id="caption"></h2>
+          <p id="body"></p>
+        </div>
+        <div id="extras">
+          <h3><svg width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><path d="M4 3h12q2 0 2 2v8q0 2-2 2h-6l-5 3v-3H4q-2 0-2-2V5q0-2 2-2zM6 9h8m-4-4v8"/></svg>追问这一步</h3>
+          <button data-branch="slow">速度慢两成，会撞上地球吗？<span>↗</span></button>
+          <button data-branch="stop">如果月球突然停下呢？<span>↗</span></button>
+        </div>
+        <div id="merge" hidden>
+          <button class="primary" id="insert">＋ 加入主线</button>
+        </div>
+      </div>
+      <div class="controls">
+        <button id="prev" aria-label="上一步">← <span>上一步</span></button>
+        <nav id="steps" aria-label="步骤"></nav>
+        <button id="next" class="primary">下一步 →</button>
+      </div>
+    </section>
+    <p id="note" role="status"></p>
+    <footer>
+      <span>这是预设图解，未连接 AI。图中距离与大小不按比例，忽略太阳等天体的影响。</span>
+      <a href="https://github.com/starkingd/vibe-learning#快速开始">换成自己的问题 ↗</a>
+    </footer>
+  </main>
+</body>
+</html>

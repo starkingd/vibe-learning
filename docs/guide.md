@@ -4,6 +4,8 @@
 
 ## 快速开始
 
+可以先[在线试用三套免费互动动画](https://starkingd.github.io/vibe-learning/)，也可以[学习月球轨道的三步图解](https://starkingd.github.io/vibe-learning/moon.html)。在本机提出自己的问题时，选择「动画」里的「升级版」，即可自动选图或指定一种。详见[动画说明](animation.md)。
+
 支持 **Windows、macOS 和 Linux**。准备好 **Git、Node.js 18+**，并先登录一个[支持的 Agent](#接入你的-agent)。以 Codex 为例，在终端运行以下命令即可启动，无需安装 npm 依赖。
 
 ```bash
