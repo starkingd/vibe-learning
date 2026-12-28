@@ -55,22 +55,24 @@
   }
   // A saved upgrade is a separate answer. A title is only a fallback for older
   // copies with a unique source on this page, never for a broken explicit link.
-  function upgrades(answers,name){
+  const isUpgrade=a=>a.upgradeOf||(/^图解 · .+ · .+$/.test(a.q)&&a.blocks?.length===1&&a.blocks[0]?.motion);
+  function upgradePage(answers,name,hasNotes=()=>false){
     const byId=new Map(answers.map(a=>[a.id,a]));
     const linked=new Map(), sources=new Map(), parents=new Map();
     const valid=b=>b?.t==='view'&&['steps','draw'].includes(b.kind);
-    const copy=a=>a.upgradeOf||(/^图解 · .+ · .+$/.test(a.q)&&a.blocks?.length===1&&a.blocks[0]?.motion);
+    const roots=new Map(), redirects=new Map();
     const blocks=a=>(Array.isArray(a.blocks)?a.blocks:[]).concat(...(Array.isArray(a.extra)?a.extra:[]).map(x=>x?.blocks||[]));
     for(const a of answers){
-      if(copy(a))continue;
-      for(const b of blocks(a)){
+      if(isUpgrade(a))continue;
+      for(const [block,b] of blocks(a).entries()){
         if(!valid(b))continue;
+        roots.set(b,{qa:a.id,block});
         const key=b.title||a.q;
         if(key)sources.set(key,sources.has(key)?null:b);
       }
     }
     for(const a of answers){
-      if(!copy(a))continue;
+      if(!isUpgrade(a))continue;
       const ref=a.upgradeOf,b=a.blocks?.[0];
       if(!valid(b))continue;
       let parent;
@@ -96,12 +98,19 @@
           seen.add(src);
           if(!linked.has(src))linked.set(src,[]);
           linked.get(src).push(entry);
+          // Only fold a standalone, playable copy once it reaches a real source.
+          // Keep annotated copies and broken chains accessible in the stream.
+          if(src!==b&&roots.has(src)&&a.blocks?.length===1&&!a.extra?.length&&
+             !a.marks?.length&&!a.qmarks?.length&&!a.versions?.length&&!b.kept&&
+             !a.anchor&&!a.retell&&!a.lesson&&!a.synthesis&&!hasNotes(a.id)){
+            redirects.set(a.id,roots.get(src));
+          }
         }
       }
     }
-    return linked;
+    return {upgrades:linked,redirects,visible:answers.filter(a=>!redirects.has(a.id))};
   }
   const data=globalThis.document?.getElementById('motion-data');
   const info=data ? JSON.parse(data.textContent) : {catalog:[],types:[]};
-  globalThis.VLMotion={...info,normalize,finish,upgrades,scene,expectsScene,effect,skills,native};
+  globalThis.VLMotion={...info,normalize,finish,upgradePage,isUpgrade,scene,expectsScene,effect,skills,native};
 })();

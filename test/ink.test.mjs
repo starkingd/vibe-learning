@@ -75,24 +75,34 @@ test('manual scene creation attaches only the requested question and the selecte
 
 
 test('saved animations stay on their own source figure, even across repeated upgrades',()=>{
-  const index=answers=>ctx.VLMotion.upgrades(answers,m=>m.skill);
+  const page=answers=>ctx.VLMotion.upgradePage(answers,m=>m.skill);
   const fig=()=>({t:'view',kind:'draw',title:'同名示意图'});
   const source={id:'source',blocks:[fig(),fig()]};
   const first={id:'first',upgradeOf:{qa:'source',block:1},blocks:[{...fig(),motion:styles.stack.sample}]};
   const second={id:'second',upgradeOf:{qa:'first',block:0},blocks:[{...fig(),motion:styles.trace.sample}]};
-  const links=index([source,first,second]);
+  const {upgrades:links,visible,redirects}=page([source,first,second]);
+  assert.equal(visible.length,1);
+  assert.equal(visible[0],source);
+  assert.equal(redirects.get(second.id).qa,source.id);
+  assert.equal(redirects.get(second.id).block,1);
+  assert.equal(page([source,{...first,marks:[{}]}]).visible.length,2);
+  assert.equal(ctx.VLMotion.upgradePage([source,first],m=>m.skill,()=>true).visible.length,2);
   assert.equal(links.has(source.blocks[0]),false);
   assert.equal(links.get(source.blocks[1]).length,2);
   assert.equal(links.get(source.blocks[1])[0].m.skill,'trace');
   assert.equal(links.get(source.blocks[1])[1].m.skill,'stack');
-  assert.equal(index([source,second]).has(source.blocks[1]),false);
+  assert.equal(page([source,second]).visible.length,2);
+  assert.equal(page([source,second]).upgrades.has(source.blocks[1]),false);
 });
 
 test('legacy upgrades require an unambiguous source and a usable player',()=>{
-  const index=answers=>ctx.VLMotion.upgrades(answers,m=>m.skill);
+  const page=answers=>ctx.VLMotion.upgradePage(answers,m=>m.skill);
+  const index=answers=>page(answers).upgrades;
   const original={t:'view',kind:'steps',title:'分层图'};
   const item={id:'old',q:'图解 · 分层图 · teardown',blocks:[{...original,motion:{skill:'teardown',artifact:'a'.repeat(64)}}]};
   const qa={id:'q',blocks:[original]};
+  assert.equal(page([qa,item]).visible.length,1);
+  assert.equal(page([qa,{id:'other',blocks:[{...original}]},item]).visible.length,3);
   assert.equal(index([qa,item]).get(original)[0].m.artifact,'a'.repeat(64));
   assert.equal(index([qa,{id:'other',blocks:[{...original}]},item]).has(original),false);
   assert.equal(index([qa,{...item,upgradeOf:{qa:'gone',block:0}}]).has(original),false);

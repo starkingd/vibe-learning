@@ -97,7 +97,7 @@
         const add=await one(value,result,ctl.signal);
         if(ctl.signal.aborted)return;
         status.textContent='预览不会改动原回答';
-        confirm.textContent='加入本页';confirm.disabled=false;
+        confirm.textContent='保存动画';confirm.disabled=false;
         confirm.onclick=async()=>{
           confirm.disabled=true;back.disabled=true;
           try{if(await add())dialog.close();else status.textContent='未能保存，原图不受影响。'}

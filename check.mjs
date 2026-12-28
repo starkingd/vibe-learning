@@ -259,6 +259,7 @@ const runner = `<script>
           blocks:[{...answer.blocks[original],motion:window.VibeInk.styles.stack.sample}]};
         testApp.S.qas.push(demo);
         testApp.renderStream();
+        if(document.getElementById('qa-'+demo.id))motionFail('已关联的动画又显示为一条独立问答');
         const scope=sample().querySelector('figure[data-block="'+original+'"]');
         const open=scope?.querySelector('.step-head .vm-watch');
         const before=pageOf(scope.querySelector('.st'));

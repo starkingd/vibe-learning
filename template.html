@@ -1391,7 +1391,13 @@ body.pulling #main .pull-over { outline-style:solid; background:var(--accent-sof
   const isLesson = (qa) => !!(qa && qa.lesson && typeof qa.lesson === 'object');
   const PARTS = { pre: ['预习', '看视频前'], learn: ['学', '看完视频以后'], review: ['复习', '看完以后'] };
   const fmtTime = (sec) => { const n = Math.max(0, Math.floor(sec)); const h = Math.floor(n / 3600); const m = Math.floor((n % 3600) / 60); const x = n % 60; return h + ':' + String(m).padStart(2, '0') + ':' + String(x).padStart(2, '0'); };
-  const pageQAs = (t) => S.qas.filter((q) => pageOf(q) === t);
+  const pageAnswers = t => S.qas.filter(q => pageOf(q) === t);
+  const pageContent = answers => Motion.upgradePage(answers,Motion.display,
+    id=>notesOn(id).length||S.qas.some(q=>q.retell?.qa===id));
+  function pageQAs(t) {
+    const answers=pageAnswers(t);
+    return answers.some(Motion.isUpgrade) ? pageContent(answers).visible : answers;
+  }
   const qaById = (id) => S.qas.find((q) => q.id === id) || null;
   // 回答的字：文字块，加上一步步的图每页的说明（讲的东西多半在那里）
   const answerText = (qa) => arr(qa.blocks).map((b) => (b.t === 'text' ? b.md : b.t === 'view' && b.kind === 'steps' ? arr(b.steps).map((x) => x && (x.md || x.say)).filter(str).join(' ') : '')).filter(str).join(' ');
@@ -1848,7 +1854,8 @@ body.pulling #main .pull-over { outline-style:solid; background:var(--accent-sof
       try { history.replaceState({...here(),t},'',location.pathname+location.search+(t?'#t='+encodeURIComponent(t):'')); } catch {}
     }
     show({});
-    const fig=$('qa-'+qa.id)?.querySelector('.a > figure[data-block="'+mark.block+'"]');
+    const source=S.animationSources.get(qa.id)||mark;
+    const fig=$('qa-'+source.qa)?.querySelector('.a > figure[data-block="'+source.block+'"]');
     if(!fig)return false;
     const step=fig.querySelector('.st');
     if(step)playPosition(step,mark.step,true);
@@ -2048,7 +2055,8 @@ body.pulling #main .pull-over { outline-style:solid; background:var(--accent-sof
     const prevBody=document.querySelector('#rail .card.on .card-body');
     const readTop=prevBody && prevBody.closest('.card').dataset.t===S.active && prevBody.scrollHeight-prevBody.clientHeight-prevBody.scrollTop>8 ? prevBody.scrollTop : null;
     const focused = document.activeElement && document.activeElement.classList.contains('card-input') ? document.activeElement.dataset.t : null;
-    const qs = pageQAs(t);
+    const {visible:qs,upgrades,redirects}=pageContent(pageAnswers(t));
+    S.animationSources=redirects;
     let main = t === RT ? retellsHTML() : (t ? headHTML(t) : '') + streamHTML(t, qs) + queuedHTML(t);
     if (!main) main = emptyHTML();
     const notes = qs.flatMap((q) => notesOn(q.id));
@@ -2070,7 +2078,6 @@ body.pulling #main .pull-over { outline-style:solid; background:var(--accent-sof
     fixDrawings($('stream'));
     linkTimes($('stream'));
     applySteps($('stream'));
-    const upgrades=Motion.upgrades(qs,Motion.display);
     for (const qa of qs) { applyMarks(qa); applyAnchors(qa); installVersions(qa); installStepActions(qa); installMotion(qa,upgrades); }
     indexAnimations(toc);
     document.querySelectorAll('.card-input').forEach((el) => { if (el.value) fit(el, 120); });
@@ -2322,10 +2329,12 @@ body.pulling #main .pull-over { outline-style:solid; background:var(--accent-sof
     const hl = opt.qa && opt.mark != null ? document.querySelector('#qa-' + CSS.escape(opt.qa) + ' ' + (opt.in === 'q' ? '.q' : '.a') + ' .hl[data-m="' + opt.mark + '"]') : null;
     const kb = opt.qa && opt.fig != null ? document.querySelector('#qa-' + CSS.escape(opt.qa) + ' [data-keep][data-i="' + opt.fig + '"]') : null;
     const fig = kb ? kb.closest('.view-fig') : null;
-    const el = hl || fig || (opt.qa ? $('qa-' + opt.qa) : opt.note ? document.querySelector('#main .cm[data-t="' + CSS.escape(opt.note) + '"]') : null);
+    const source=S.animationSources.get(opt.qa);
+    const original=source && $('qa-'+source.qa)?.querySelector('.a > figure[data-block="'+source.block+'"]');
+    const el = original || hl || fig || (opt.qa ? $('qa-' + opt.qa) : opt.note ? document.querySelector('#main .cm[data-t="' + CSS.escape(opt.note) + '"]') : null);
     if (el) {
       el.scrollIntoView({ block: opt.note || hl ? 'center' : 'start' });
-      const f = hl ? (hl.namespaceURI === SVG_NS ? hl.closest('.view-fig') : hl) : fig || (opt.qa ? el.querySelector('.a') : el);
+      const f = original || (hl ? (hl.namespaceURI === SVG_NS ? hl.closest('.view-fig') : hl) : fig || (opt.qa ? el.querySelector('.a') : el));
       if (f) { f.classList.remove('flash'); void f.offsetWidth; f.classList.add('flash'); }
     } else box.scrollTop = scrollMemo[S.page] != null ? scrollMemo[S.page] : S.page || (COURSE() && S.qas.some(isLesson)) ? 0 : box.scrollHeight; // 课程那一集从头看起
     layoutRail();
