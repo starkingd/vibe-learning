@@ -45,9 +45,9 @@ description: >-
 
 ## 动画效果
 
-- 首页和学习页在输入框下选「动画」。全新标签页默认基础版，保留原有分步 SVG。升级版默认让当前 Agent 为每幅图单独选择，也能点选一个 Skill。原有回答可用「升级动画」或「换个 Skill」重画一幅，先生成预览，点「加入本页」后另存，不覆盖原问答。
-- 用户明确指定模式时，把 `animation` 加到第 3 或第 5 步打开的学习页 URL 上。已有 `?ask=...` 时用 `&animation=auto`。基础版用 `basic`，升级版用 `auto`，手动用 `tinycharts`、`teardown`、`factory-skill`、`machine-skill`、`seecode`、`anatomy`、`anima`。独立的 Vibe 图表用 `paper` 或指定 `paper:sankey` 等 [类型](motion/charts.json)。没有指定时尊重页面的选择。
-- 只体验时在首页打开 `?demo=animation` 或 `?demo=charts` 即可，不发起模型请求。七个外部 Skill 在本机作为绘图参考使用。缺项时查[安装和边界](docs/animation.md)，不能把自研图表称为第三方付费版，也不要运行模型输出的脚本。
+- 首页和学习页在输入框下选「动画」。全新标签页默认基础版，保留原有分步 SVG。升级版默认按问题选择追因果、拆结构或看流量。三者与回答共用一次生成，不单独调用模型。原有回答可用「升级动画」或「换个 Skill」重画一幅，先生成预览，点「加入本页」后另存，不覆盖原问答。
+- 用户明确指定模式时，把 `animation` 加到第 3 或第 5 步打开的学习页 URL 上。已有 `?ask=...` 时用 `&animation=auto`。基础版用 `basic`，升级版用 `auto`，手选自研样式用 `trace`、`stack`、`flow`。其他工具仅手动选用，支持 `tinycharts`、`teardown`、`factory-skill`、`machine-skill`、`seecode`、`anatomy`、`anima`。独立的 Vibe 图表用 `paper` 或指定 `paper:sankey` 等 [类型](motion/charts.json)。没有指定时尊重页面的选择。
+- 只体验时在首页打开 `?demo=animation` 或 `?demo=charts` 即可，不发起模型请求。用 `?demo=animation&preview=machine-skill` 等链接能直达原版互动样例。仅手动选用第三方原版时，按图使用所选 Skill 的完整指令、对应资料和原版工具，额外调用当前模型制作独立 HTML。只通过学习服务的隔离构建和播放流程使用作品，不要在主机执行生成的代码。缺项时查[安装和边界](docs/animation.md)。TinyCharts Free 和对应作品仅供个人非商业使用，不得打入产品或分发，Vibe 图表为独立实现。
 
 ## 其他常见操作
 

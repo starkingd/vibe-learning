@@ -97,3 +97,34 @@
 
 }
 @media(prefers-reduced-motion:no-preference){.vm-sheet g[data-vm-index]{animation:vmAppear .22s ease-out}@keyframes vmAppear{from{opacity:.45}}}
+
+/* The preview and a saved answer share the exact same scene surface. */
+.vm-dialog:has(.vm-grid:not([hidden])){width:min(1220px,96vw)}
+.vm-dialog:has(.vm-result:not([hidden])){width:min(1050px,96vw)}
+.vm-film{width:100%;min-width:0;max-width:none;display:flex;flex-direction:column;gap:8px}
+.vm-film-tools{display:flex;align-items:center;gap:4px;min-width:0}
+.vm-film-tools span{flex:1;font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.vm-film-tools button{flex:none;padding:4px 9px;min-height:30px}
+.vm-screen{width:100%;position:relative;overflow:hidden;isolation:isolate;aspect-ratio:16/10;border-radius:12px;box-shadow:0 0 0 1px var(--vm-line);background:#f2f2ee}
+.vm-screen iframe{position:absolute;inset:0;max-width:none!important;max-height:none!important;border:none;margin:0;padding:0;transform-origin:0 0;display:block;background:white}
+.vm-frame-message{position:absolute;inset:auto 12px 12px;padding:10px 14px;margin:0;text-align:center;background:#fff;color:#394158;border-radius:10px;pointer-events:none}
+.vm-dialog .vm-example:has(.vm-film){margin-top:5px}
+.vm-example .vm-screen{max-height:max(360px,calc(92dvh - 294px))}
+.vm-visual:has(.vm-film){padding:0;overflow:visible;border:0;background:none}
+.vm-dialog.vm-wide{width:100vw!important;max-width:100vw;max-height:100dvh;height:100dvh;border-radius:0;border:none}
+.vm-dialog.vm-wide .vm-body{overflow:visible}
+.vm-film.is-expanded{position:fixed;z-index:2147483000;inset:0;width:100vw;height:100dvh;padding:8px 14px 14px;box-sizing:border-box;background:var(--sheet,#fff);color:var(--vm-fg)}
+.vm-film.is-expanded .vm-screen{flex:1;aspect-ratio:auto;max-height:none}
+body:has(.vm-film.is-expanded){overflow:hidden}
+@media(max-width:760px){
+ .vm-dialog:has(.vm-grid:not([hidden])) .vm-grid{grid-template-columns:1fr;gap:9px}
+ .vm-dialog .vm-list{display:flex;align-items:center;gap:5px;overflow-x:auto;padding:0 0 5px;scrollbar-width:thin}
+ .vm-dialog .vm-list button{flex:none;min-height:36px}
+ .vm-dialog .vm-list button span{display:none}
+ .vm-dialog .vm-right{border:0;padding:0}
+ .vm-dialog .vm-body{padding:0 13px 12px}
+ .vm-dialog header,.vm-dialog footer{padding:10px 14px}
+ .vm-dialog .vm-screen{aspect-ratio:1.3}
+ .vm-film.is-expanded{padding:6px}
+ .vm-dialog .vm-list small{min-width:13em}
+}

@@ -1,9 +1,79 @@
 [
-  {"id":"tinycharts","name":"TinyCharts","label":"手绘图解","guide":"生活场景、时间线、状态转换与条件分支。先画主体，再用温暖纸色、手绘轮廓与局部标注说明操作和结果。用 move 或 pulse 表现状态变化。","sha256":"856e81d566c3a9c25b387067709012896fd2849e689c2052aa7e5b0b3c3dcb7e","lines":[18,19,20,21],"source":"https://april-zhu.com/tinycharts","rev":""},
-  {"id":"teardown","name":"teardown","label":"机械拆解","guide":"要看内部、拆开、换角度看机械或仿生装置。按装配轴建模，逐层分离外壳、传动、核心部件，强调一个正在工作的部件。用 parts。","sha256":"9395e463e8ff733c4cadafe8dafeceb72fd462a2a1fc89a58c17d3b756b5929b","lines":[57,58,60],"source":"elvarofficial/teardown","rev":"a91262ac1109051e014662d42ecb0b7bc1f113b1"},
-  {"id":"factory-skill","name":"factory-skill","label":"生产线","guide":"多工位串行装配、排队、库存和瓶颈。给 stations，按真实先后关系排，演示用相对节拍不充当实测产量。分叉与汇合用 SVG 讲清，仿真只取一条串联线。","sha256":"7b55325d466e7b838873b0bee0acb2f542cbdf94ecc67474e1f6fd688e20a8e9","lines":[21,22,23,26,27,28],"source":"AirsupHQ/factory-skill","rev":"9fde7554e6a30e77ea1008dec08f2ba8d8d37f27"},
-  {"id":"machine-skill","name":"machine-skill","label":"机械运转","guide":"要看动力、运动传递、转速或一个输入怎样驱动整台机器。用 parts。各部件的转速、方向和行程要有依据，咬合齿轮反向。","sha256":"1f71d2c90c9b1c0cca4b7af526b5a9721cb039638e872fb959173a5ec533611c","lines":[36,37,40],"source":"AirsupHQ/machine-skill","rev":"e0bd066ac5beaf48512935de2fc0f0e55636853a"},
-  {"id":"seecode","name":"SeeCode","label":"流程与代码","guide":"程序调用、算法、架构、请求及数据流。用紧凑节点、清楚的方向与一条主路径，沿边标 flow 或 trace，次要线条静止。","sha256":"2f0fbb04dabed4de1b1bf6d7206c6cc2d0868ad604d0caccd266921dff95358c","lines":[41,42,43,44,45],"source":"Aryanutkarsh/SeeCode","rev":"827744bfa497f8413d6f64c237384dca67359239"},
-  {"id":"anatomy","name":"anatomy","label":"等距分层","guide":"器物内部、分层与结构关系。以真实物件或明确标注的类比为主体，等距视角、四级明暗，先画后部再画前部。用 lift 或 move 沿装配方向分层。","sha256":"3423ada45a05033bb6e320dfc3b3ac832569969a5afb059bbfc9096c5cf0c71b","lines":[29,68,70],"source":"wheresryan22/anatomy","rev":"1482e8469b0a9e0d8cc18ea2740a01423d29ae80"},
-  {"id":"anima","name":"anima","label":"微观与实验","guide":"生物结构、信号传递、微观现象与科学原理示意。用剖面呈现边界、粒子和所处环境，用 flow、pulse 或 move 解释机制。区分真实结构与比喻，未按比例须写明。","sha256":"863839e2e531fcdfd3099716ca896710bc06a255cae89fe9119b546ff039f743","lines":[27,34],"source":"Garinmckayl/anima","rev":"688e6b611868b8a87cb6146442fb5d8c0711d5af"}
+  {
+    "id": "tinycharts",
+    "name": "TinyCharts",
+    "label": "手绘图解",
+    "guide": "手绘等距场景、时间、交互规则和状态图。",
+    "sha256": "856e81d566c3a9c25b387067709012896fd2849e689c2052aa7e5b0b3c3dcb7e",
+    "source": "https://april-zhu.com/tinycharts",
+    "rev": "",
+    "tree": "e52ff987af3b5b8323352f8327460c48d08c16a92dcea79f45018477b851abdc",
+    "example": "咖啡豆的一生"
+  },
+  {
+    "id": "teardown",
+    "name": "teardown",
+    "label": "机械拆解",
+    "guide": "真实机械结构、剖切、拆解与运动关系，可交互观察。",
+    "sha256": "9395e463e8ff733c4cadafe8dafeceb72fd462a2a1fc89a58c17d3b756b5929b",
+    "source": "elvarofficial/teardown",
+    "rev": "a91262ac1109051e014662d42ecb0b7bc1f113b1",
+    "tree": "9248def47b28b5af4258d96d803e49c64739a3355e0029ef78db29fccfda25d8",
+    "example": "V8 发动机 · 四冲程"
+  },
+  {
+    "id": "factory-skill",
+    "name": "factory-skill",
+    "label": "生产线",
+    "guide": "微缩 3D 工厂，观察多个工位、库存、瓶颈、节拍和产能。",
+    "sha256": "7b55325d466e7b838873b0bee0acb2f542cbdf94ecc67474e1f6fd688e20a8e9",
+    "source": "AirsupHQ/factory-skill",
+    "rev": "9fde7554e6a30e77ea1008dec08f2ba8d8d37f27",
+    "tree": "255e6cbe902900f8eed06f6cabd5ed401baca98c68501a7b232a4f014007662e",
+    "example": "无人机装配工厂"
+  },
+  {
+    "id": "machine-skill",
+    "name": "machine-skill",
+    "label": "机械运转",
+    "guide": "写实机械设备及其内部运动、剖面、动力和故障模拟。",
+    "sha256": "1f71d2c90c9b1c0cca4b7af526b5a9721cb039638e872fb959173a5ec533611c",
+    "source": "AirsupHQ/machine-skill",
+    "rev": "e0bd066ac5beaf48512935de2fc0f0e55636853a",
+    "tree": "cea845b9fd090febdce4f3f692c0f62dd4336bae30cbd84443574dbc857c7216",
+    "example": "涡扇发动机"
+  },
+  {
+    "id": "seecode",
+    "name": "SeeCode",
+    "label": "流程与代码",
+    "guide": "用原生动态图表解释系统、代码、数据流、时序和架构。",
+    "sha256": "2f0fbb04dabed4de1b1bf6d7206c6cc2d0868ad604d0caccd266921dff95358c",
+    "source": "Aryanutkarsh/SeeCode",
+    "rev": "827744bfa497f8413d6f64c237384dca67359239",
+    "tree": "823b994108ab7e4cfb814c2ab0153cb8303ab52566d362c53435c3c7d0513d14",
+    "example": "手机拆解图"
+  },
+  {
+    "id": "anatomy",
+    "name": "anatomy",
+    "label": "等距分层",
+    "guide": "精细等距分层图，观察物件的构造、动作和内部逻辑。",
+    "sha256": "3423ada45a05033bb6e320dfc3b3ac832569969a5afb059bbfc9096c5cf0c71b",
+    "source": "wheresryan22/anatomy",
+    "rev": "1482e8469b0a9e0d8cc18ea2740a01423d29ae80",
+    "tree": "603a3ca66aa6d0288e6a999e1db9f8201192b2b6d8c10c25c12065385411a9de",
+    "example": "街机内部结构"
+  },
+  {
+    "id": "anima",
+    "name": "anima",
+    "label": "微观与实验",
+    "guide": "生物与微观机制，观察局部结构、剖面与信号轨迹。",
+    "sha256": "863839e2e531fcdfd3099716ca896710bc06a255cae89fe9119b546ff039f743",
+    "source": "Garinmckayl/anima",
+    "rev": "688e6b611868b8a87cb6146442fb5d8c0711d5af",
+    "tree": "e97ddd2586011be0d0ca4de1a2562c457d53df3c2e6203165fc9b3cb9e388f45",
+    "example": "神经元与信号传递"
+  }
 ]

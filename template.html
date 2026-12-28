@@ -924,6 +924,7 @@ body.pulling #main .pull-over { outline-style:solid; background:var(--accent-sof
           <button type="submit" class="send" id="btn-send" title="问（Enter）" aria-label="问"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M12 19V5M5.5 11.5 12 5l6.5 6.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
         </div>
         <p class="hint" id="ask-status"></p>
+        <button type="button" class="linkish" id="save-explanation" hidden>保留讲解和原图，停止动画制作</button>
       </div></div>
     </form>
     <div class="mapview" id="mapview" hidden><div class="map-head"><b>地图</b><button type="button" class="btn sm" id="map-close">关闭</button></div><div class="map-scroll" id="map-scroll"></div></div>
@@ -1007,6 +1008,9 @@ body.pulling #main .pull-over { outline-style:solid; background:var(--accent-sof
 <script src="/gpt-picker.js"></script>
 <script type="application/json" id="motion-data">__MOTION_JSON__</script>
 <link rel="stylesheet" href="/motion/motion.css">
+<link rel="stylesheet" href="/motion/ink.css">
+<script src="/motion/ink.js"></script>
+<script src="/motion/lab.js"></script>
 <script src="/_vendor/factory-des.js"></script>
 <script src="/motion/core.js"></script>
 <script src="/motion/paper.js"></script>
@@ -1709,14 +1713,15 @@ body.pulling #main .pull-over { outline-style:solid; background:var(--accent-sof
     const tick = setInterval(()=>renderPendingStatus(p), 1000);
     try {
       const r = await S.sample([{ role: 'user', content: buildPrompt(request, t, p.card, p.near) }], {
-        signal: p.ctl.signal, card:p.card, animation:p.animation,
+        signal: p.ctl.signal, card:p.card, animation:p.animation, animationQuestion:request,
         onText: ({ text }) => {
           p.text = text;
           p.status = ''; // 查完资料开始写了
           // 每来一小段就重画，一帧最多画一次
           if (!p.frame) p.frame = requestAnimationFrame(() => { p.frame = 0; if (pendingFor(t)===p) renderPending(p); });
         },
-        onStatus: (st, reset) => {
+        onStatus: (st, reset, checkpoint) => {
+          if (typeof checkpoint==='string') {p.checkpoint=checkpoint;p.authorStarted=Date.now()}
           p.status = st;
           if (reset) { p.text = ''; renderPending(p); } else renderPendingStatus(p);
         },
@@ -1728,8 +1733,11 @@ body.pulling #main .pull-over { outline-style:solid; background:var(--accent-sof
       await settle(p,reply);
     } catch (e) {
       const code = p.ctl.signal.aborted ? 'cancelled' : (e && e.code) || 'upstream_error';
-      const blocks = toBlocks(parseObjects((e && e.text) || p.text), '');
-      if (blocks.length && code !== 'cancelled') await settle(p, blocks, true);
+      const blocks = toBlocks(parseObjects(p.checkpoint || (e && e.text) || p.text), '');
+      if (p.checkpoint && blocks.length && (p.keep || code!=='cancelled')) {
+        for (const b of blocks) if (b.t==='view') delete b.motion;
+        await settle(p,blocks);
+      } else if (blocks.length && code !== 'cancelled') await settle(p, blocks, true);
       else {
         p.finished=true;
         backlog.unshift(...batch);
@@ -1938,7 +1946,8 @@ body.pulling #main .pull-over { outline-style:solid; background:var(--accent-sof
   }
   function statusText(p) {
     if (!p) return '';
-    return (p.status || p.phase || (p.text ? '在写' : '在想')) + ' · ' + Math.round((Date.now() - p.started) / 1000) + ' 秒';
+    const hint=p.authorStarted && Date.now()-p.authorStarted>90000 ? '讲解已完成，可先保留原图 · ' : '';
+    return hint + (p.status || p.phase || (p.text ? '在写' : '在想')) + ' · ' + Math.round((Date.now() - p.started) / 1000) + ' 秒';
   }
   function renderStream(scroll) {
     finishPull();
@@ -2380,6 +2389,7 @@ body.pulling #main .pull-over { outline-style:solid; background:var(--accent-sof
     $('btn-send').hidden = false;
     $('ask-input').placeholder=busy ? '可以继续补充，Enter 发送' : retellOf(S.page) && !pageQAs(S.page).length ? '用自己的话讲讲' : S.page ? '在这一页接着问' : '想到什么就问';
     $('btn-stop').hidden = !busy;
+    $('save-explanation').hidden = !current?.checkpoint || current.ctl.signal.aborted;
     $('ask-input').disabled = off;
     // 这里只放状态（连接中、连不上、正在回答），不放操作说明
     $('ask-status').textContent = S.sample === undefined ? '正在连接本机服务…'
@@ -2546,12 +2556,13 @@ body.pulling #main .pull-over { outline-style:solid; background:var(--accent-sof
         ].join('\n');
         let answer;
         try{
-          answer=await S.sample([{role:'user',content:buildPrompt(request,pageOf(qa),false,qa.near,[])}],{animation,signal,tools:false});
+          answer=await S.sample([{role:'user',content:buildPrompt(request,pageOf(qa),false,qa.near,[])}],{animation,signal,tools:false,animationQuestion:qa.q});
         }catch(e){throw Error(ERR[e.code]||'生成失败，请重试。')}
         if(signal.aborted)throw Error('已取消');
         const views=Motion.finish(toBlocks(parseObjects(answer.text),''),animation,Motion.available);
         const b=views.find(x=>x.motion&&x.t==='view'&&str(x.svg));
         if(!b)throw Error('没有得到指定类型的完整图解，请重试。');
+        if(!Motion.native(b.motion.skill)&&b.motion.skill!=='paper'&&!b.motion.artifact)throw Error('原版动画没有构建成功，请重新生成或换一个 Skill。');
         target.innerHTML=blockHTML(b);
         const svg=target.querySelector('.dw svg');
         if(!svg || !svg.getAttribute('viewBox') || !svg.childElementCount)throw Error('图形不完整，请重试。');
@@ -4036,6 +4047,13 @@ body.pulling #main .pull-over { outline-style:solid; background:var(--accent-sof
   });
   $('ask-input').addEventListener('input', autosize);
   $('btn-stop').addEventListener('click', () => { pendingFor(S.page)?.ctl.abort(); });
+  $('save-explanation').onclick=()=>{
+    const p=pendingFor(S.page);
+    if(!p?.checkpoint||p.ctl.signal.aborted)return;
+    p.keep=true;
+    p.ctl.abort();
+    renderComposer();
+  };
   $('btn-map').addEventListener('click', openMap);
   // 返回：开着地图就先关上地图；不然退回上一步
   $('btn-back').addEventListener('click', goBack);
@@ -4152,7 +4170,7 @@ body.pulling #main .pull-over { outline-style:solid; background:var(--accent-sof
       let end = null;
       let r;
       try {
-        r = await fetch('api/ask', Object.assign(body('POST', { turns,tools:opts.tools,card:opts.card,animation:opts.animation,gpt:window.vlGpt?.() }), { signal: opts.signal }));
+        r = await fetch('api/ask', Object.assign(body('POST', { turns,tools:opts.tools,card:opts.card,animation:opts.animation,animationQuestion:opts.animation&&opts.animation!=='basic'&&opts.animation!=='auto'&&!Motion.native(opts.animation)?opts.animationQuestion:undefined,gpt:window.vlGpt?.() }), { signal: opts.signal }));
       } catch { throw fail(aborted() ? 'cancelled' : 'service_down', { text }); }
       if (r.status===400) {
         const code=(await r.json()).error;
@@ -4178,7 +4196,7 @@ body.pulling #main .pull-over { outline-style:solid; background:var(--accent-sof
               if (opts.onText) opts.onText({ text, delta: m.delta });
             } else if (typeof m.status === 'string') {
               if (m.reset) text = '';
-              if (opts.onStatus) opts.onStatus(m.status, !!m.reset);
+              if (opts.onStatus) opts.onStatus(m.status, !!m.reset, m.checkpoint);
             } else end = m;
           }
         }

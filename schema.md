@@ -103,13 +103,12 @@
 
 ## 可选动画字段
 
-`POST api/ask` 可带 `animation`。缺省或 `basic` 不添加动画要求。`auto` 由回答模型逐图判断。也可传 [技能 id](motion/catalog.json)、`paper` 或 `paper:<类型>`。未识别或未安装的选择返回 `400 invalid_animation`。
+`POST api/ask` 可带 `animation`。缺省或 `basic` 不添加动画要求。`auto` 由回答模型逐图从 `trace`、`stack`、`flow` 选一种。也可直接指定这三种模式，由浏览器根据 `motion.title` 和 2 到 6 项 `motion.items` 绘制，无需 `artifact`。字段和单位见[各模式说明](motion/lessons)。手选第三方动画时可以额外提供 `animationQuestion` 原问题，回答完成后服务在首次制作状态附带临时 `checkpoint`，供用户中途保留原图。也可传 [技能 id](motion/catalog.json)、`paper` 或 `paper:<类型>`。未识别或未安装的选择返回 `400 invalid_animation`。
 
-`draw` 和 `steps` 保留原有 SVG，新增可选的 `motion`，只记录实际 `skill` 和 `why` 以及相应的数据。没有有效升级数据时保留原图，`motionFallback` 标记可用来提示重试。原有问答无需迁移。单图重绘被接受后另存一条独立问答。
+`draw` 和 `steps` 保留原有 SVG。选择原版时，回答先给出 `motion.skill`、`why`、制作说明 `brief` 和可选的类型 `type`。服务按图完成制作，最终只保存 `{skill,why,artifact}`。制作或构建失败时记录 `failed` 为 `author` 或 `build`。旧的问答无需迁移。重绘被接受后另存一条问答。
 
-- SVG 的 `data-motion` 支持 `flow`、`trace`、`spin`、`reverse`、`pulse`、`lift`、`move:dx:dy`。不执行模型提供的脚本。
-- `teardown` 和 `machine-skill` 的 `parts` 最多 22 个，每项为 `[名称, 形状, x, y, z, 宽, 高, 深, 色值, 带符号转数, 往复幅度]`。右为 X 正向，上为 Y 正向，Z 朝向观察者。
-- `factory-skill` 的 `stations` 是 2 到 6 个串行工位，每项为 `[名称, 相对节拍, 并行台数]`。
+- `artifact` 为完整 HTML 文件的 SHA-256，小写十六进制。文件在当前项目的 `data/animations/<skill>-<artifact>.html`。备份项目时保留这个目录。请求 `GET api/animation/<skill>/<artifact>` 只返回相应且校验通过的文件。样例由 `GET /motion/example/<skill>` 提供。
+- 旧版图块仍可读取 `data-motion`、`parts` 和 `stations`。未取得有效的升级规格时可带 `motionFallback`。基础版不请求制作或播放升级作品。
 - `paper` 带 `chart`、`unit`、`items`、`links`。[类型表](motion/charts.json)和[数值约定](motion/skills.mjs)由图表代码校验。每项为 `[名称, 数值, 说明, 辅助值]`，有向关系为 `[起点下标, 终点下标, 条件或消息]`，下标从 0 开始。
 
 ## 动画版本

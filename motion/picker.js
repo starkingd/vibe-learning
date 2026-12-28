@@ -32,18 +32,21 @@
   dialog.addEventListener('keydown',stop);
   dialog.addEventListener('click',stop);
   const descriptions={
-    auto:'由当前 Agent 逐图选择。比如解释一条生产线时用工位仿真，接着讲齿轮时用机械运转。',
+    auto:'按问题选追因果、拆结构或看流量。下方是可操作的追因果样例。',
+    trace:'改变一个条件，对照每一步，找到结果不同的原因。',
+    stack:'展开部件、观察位置和作用。图形按结构示意绘制。',
+    flow:'改变投入量，观察每道工序的负荷和新增积压。',
     tinycharts:'手绘场景与状态变化。官方免费版，个人学习使用。',
     teardown:'旋转视角，沿装配轴拆开外壳和内部零件。',
-    'factory-skill':'模拟工位节拍、排队和出件。示例采用串行工位。',
+    'factory-skill':'观察机架装配、电子测试和整机装配的合流，改变工位节拍查看瓶颈。',
     'machine-skill':'观察同一输入怎样驱动多个部件。',
-    seecode:'沿着主路径看调用、请求和数据的流向。',
+    seecode:'从物件分层到系统调用，使用原版 SeeCode 排版和动效。',
     anatomy:'用等距视图和分层运动看清物件结构。',
     anima:'用局部放大、剖面和信号轨迹解释微观机制。',
     paper:'Vibe Learning 独立绘制。点选数据、查看规则或导出 SVG。'
   };
   let request;
-  dialog.onclose=()=>{request?.abort();request=null;dialog.replaceChildren()};
+  dialog.onclose=()=>{dialog.classList.remove('vm-wide');request?.abort();request=null;dialog.replaceChildren()};
   function open(one=null,initial=current){
     if(dialog.open)return;
     let value=one&&initial==='basic'?'auto':initial, last=value==='basic'?'auto':value;
@@ -61,13 +64,19 @@
     for(const [id,name] of M.types)select.add(new Option(name,'paper:'+id));
     select.onchange=()=>choose(select.value);
     const buttons=new Map();
+    const extras=element('details','vm-extras');
+    extras.append(element('summary','','手动选用其他工具'));
+    const details=element('div','vm-list');
+    extras.append(details);
     for(const item of [{id:'auto',name:'Agent 自动选择',label:'逐图判断',ready:true},...M.catalog]){
       const b=button('',()=>choose(item.id));
       b.dataset.skill=item.id;b.disabled=!item.ready;
       b.append(element('strong','',item.name),element('span','',item.ready?item.label:'未安装'));
-      buttons.set(item.id,b);list.append(b);
+      buttons.set(item.id,b);
+      (item.id==='auto'||item.local?list:details).append(b);
     }
-    if(M.catalog.some(o=>!o.ready))list.append(element('small','','补装后重启服务 · python motion/install.py'));
+    list.append(extras);
+    if(M.catalog.some(o=>!o.ready))details.append(element('small','','原版工具需单独安装，授权范围见动画说明。'));
     const status=element('p','vm-help'),footer=element('footer'),result=element('div','vm-result');
     status.setAttribute('role','status');
     const confirm=button(one?'生成预览':'应用',async()=>{
@@ -79,7 +88,7 @@
         if(ctl.signal.aborted){clearInterval(tick);return}
         status.textContent='正在生成 · '+title(value)+' · '+Math.floor((Date.now()-began)/1000)+' 秒';
       },1000);
-      grid.hidden=true;result.hidden=false;result.replaceChildren();confirm.disabled=true;
+      example.replaceChildren();grid.hidden=true;result.hidden=false;result.replaceChildren();confirm.disabled=true;
       back.hidden=false;back.textContent='取消生成';status.textContent='正在生成 · '+title(value);
       try{
         const add=await one(value,result,ctl.signal);
@@ -107,22 +116,21 @@
     footer.append(status,back,confirm);right.append(select,info,example);grid.append(list,right);
     body.append(row,help,grid,result);dialog.append(header,body,footer);
     function choose(v){
+      dialog.classList.remove('vm-wide');
       value=v;if(v!=='basic')last=v;
       const [id,chart]=v.split(':'),isBasic=id==='basic';
       basic.setAttribute('aria-pressed',String(isBasic));plus.setAttribute('aria-pressed',String(!isBasic));
       help.hidden=!isBasic;grid.hidden=isBasic;
-      status.textContent=one?'只生成这一幅图':'仅影响本标签页之后的问题';
+      const local=id==='auto'||M.native(id);
+      if(!isBasic&&!local)extras.open=true;
+      status.textContent=isBasic?'仅影响本标签页之后的问题':local?'与讲解一起生成 · 本机绘制':id==='paper'?'自研图表 · 数据保留在本次预览':'手动工具 · 每幅动画另需模型制作';
       for(const [name,b] of buttons)b.setAttribute('aria-pressed',String(name===id));
       example.replaceChildren();select.hidden=id!=='paper';
       if(isBasic)return;
       info.textContent=descriptions[id];
-      if(id==='auto'){
-        const hints=element('div','vm-auto');
-        for(const [q,a] of [['一条请求经过哪些服务？','SeeCode'],['空气怎样推动风扇转动？','machine-skill'],['哪些环节决定产量？','factory-skill']]){
-          if(!available.includes(a.toLowerCase()))continue;
-          const hint=element('div');hint.append(element('span','',q),element('strong','',a));hints.append(hint);
-        }
-        example.append(hints);
+      if(local){
+        const {styles,mount}=globalThis.VibeInk;
+        mount(example,styles[id==='auto'?'trace':id].sample);
       }else if(id==='paper'){
         select.value=v;
         const kind=chart||'sankey';
@@ -136,5 +144,8 @@
   set(current);
   Object.assign(M,{available,current:()=>current,set,open,title});
   const demo=new URLSearchParams(location.search).get('demo');
-  if($('new') && ['animation','charts'].includes(demo))open(null,demo==='charts'?'paper:sankey':'auto');
+  if($('new') && ['animation','charts'].includes(demo)){
+    const exhibit=new URLSearchParams(location.search).get('preview');
+    open(null,demo==='charts'?'paper:sankey':exhibit&&available.includes(exhibit)?exhibit:'auto');
+  }
 })();

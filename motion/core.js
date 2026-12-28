@@ -1,15 +1,21 @@
-// Only numbers, a short label and a finite movement vocabulary reach the players.
-// Never evaluate callbacks, markup or arbitrary properties from a scene spec.
+// New scenes pass only their skill and a local content hash to the player.
+// Legacy scenes still use a bounded numeric and movement vocabulary.
 (() => {
   'use strict';
   const number = (n,min,max,fallback) => typeof n==='number' && Number.isFinite(n) ? Math.max(min,Math.min(max,n)) : fallback;
   const label = (s,len=20) => typeof s==='string' ? s.trim().slice(0,len) : '';
-  const skills = ['tinycharts','teardown','factory-skill','machine-skill','seecode','anatomy','anima','paper'];
+  const own=['trace','stack','flow'];
+  const native=id=>own.includes(id);
+  const skills = [...own,'tinycharts','teardown','factory-skill','machine-skill','seecode','anatomy','anima','paper'];
   const shapes = ['box','cylinder','gear','wheel','ring','fan','ball'];
   function normalize(m) {
+    if(native(m?.skill))return globalThis.VibeInk?.normalize(m)||null;
     if (m?.skill==='paper') return globalThis.VLMotion.paper?.normalize(m) || null;
     if (!skills.includes(m?.skill)) return null;
     const clean = {skill:m.skill, why:label(m.why,100)};
+    if(typeof m.artifact==='string'&&/^[a-f0-9]{64}$/.test(m.artifact))return {...clean,artifact:m.artifact};
+    if(m.failed==='author'||m.failed==='build')return {...clean,failed:m.failed};
+    // Earlier lessons can still play their local part/line data.
     if (m.skill==='factory-skill' && Array.isArray(m.stations)) {
       const rows=m.stations.slice(0,6).filter(a=>Array.isArray(a) && label(a[0]) && Number.isFinite(a[1]) && a[1]>0);
       if (rows.length>=2) clean.stations = rows.map(([name,ct,n])=>[label(name),number(ct,1,10,2),Math.round(number(n,1,4,1))]);
@@ -30,7 +36,7 @@
       if (b?.t!=='view') continue;
       const m=normalize(b.motion);
       delete b.motionFallback;
-      if (!m || !available.includes(m.skill) || !['steps','draw'].includes(b.kind) || (skill!=='auto' && skill!==m.skill) || (chart && m.chart!==chart)) {
+      if (!m || (skill==='auto'&&!native(m.skill)) || !available.includes(m.skill) || !['steps','draw'].includes(b.kind) || (skill!=='auto' && skill!==m.skill) || (chart && m.chart!==chart)) {
         if (mode && mode!=='basic' && ['draw','steps'].includes(b.kind)) b.motionFallback=true;
         delete b.motion;
         continue;
@@ -49,5 +55,5 @@
   }
   const data=globalThis.document?.getElementById('motion-data');
   const info=data ? JSON.parse(data.textContent) : {catalog:[],types:[]};
-  globalThis.VLMotion={...info,normalize,finish,scene,expectsScene,effect,skills};
+  globalThis.VLMotion={...info,normalize,finish,scene,expectsScene,effect,skills,native};
 })();

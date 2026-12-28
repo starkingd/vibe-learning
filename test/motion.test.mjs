@@ -6,9 +6,11 @@ import os from 'node:os';
 import vm from 'node:vm';
 import {catalog,types,loadSkills,publicSkills,motionBrief} from '../motion/skills.mjs';
 import {renderTopic} from '../render.mjs';
-const sources=catalog.map(s=>({...s,ready:true,excerpt:'rule-'+s.id}));
+const sources=catalog.map(s=>({...s,ready:true,instructions:'rule-'+s.id}));
 const ctx=vm.createContext({});
 const run=f=>vm.runInContext(readFileSync(new URL('../'+f,import.meta.url),'utf8'),ctx);
+run('motion/ink.js');
+run('motion/lab.js');
 run('motion/core.js');
 const M=ctx.VLMotion;
 M.types=types;
@@ -35,9 +37,9 @@ test('only verified local skills can be selected and only names are exposed',t=>
   const missing=loadSkills(dir);
   assert.ok(missing.every(x=>!x.ready));
   for(const x of [null,false,'unknown','../../tmp','__proto__','anima','paper:nope','paper:'])assert.equal(motionBrief(x,missing),null);
-  assert.ok(motionBrief('auto',missing).includes('paper'));
+  assert.ok(motionBrief('auto',missing).includes('trace'));
   const data=publicSkills(sources);
-  assert.equal(data.catalog.length,8);
+  assert.equal(data.catalog.length,11);
   assert.ok(!JSON.stringify(data).includes('rule-'));
   writeFileSync(path.join(dir,'topic.json'),JSON.stringify({title:'test'}));
   const html=renderTopic(dir,null,data);
@@ -50,12 +52,14 @@ test('auto leaves the decision to the answering agent for each view. Manual is s
   assert.equal(sources.length,7);
   for(const s of sources){
     const only=motionBrief(s.id,sources);
-    assert.ok(all.includes(s.excerpt)&&only.includes(s.excerpt));
-    assert.ok(sources.every(o=>o===s||!only.includes(o.excerpt)));
+    assert.ok(!all.includes(s.guide)&&only.includes(s.guide));
+    assert.ok(sources.every(o=>o===s||!only.includes(o.guide)));
     assert.equal(M.finish([view({skill:s.id})],s.id)[0].motion.skill,s.id);
   }
-  const blocks=M.finish([view({skill:'anima'}),view({skill:'seecode'})],'auto');
-  assert.deepEqual(blocks.map(b=>b.motion.skill),['anima','seecode']);
+  const kinds=['trace','stack','flow'];
+  const blocks=M.finish(kinds.map(k=>view(ctx.VibeInk.styles[k].sample)),'auto');
+  assert.deepEqual(blocks.map(b=>b.motion.skill),kinds);
+  assert.ok(M.finish([view({skill:'tinycharts'})],'auto')[0].motionFallback);
   assert.ok(M.finish([view({skill:'anima'})],'seecode')[0].motionFallback);
   assert.equal(M.finish([view({skill:'auto'})],'auto')[0].motion,undefined);
   assert.equal(M.finish([view({skill:'seecode'})],'auto',[])[0].motion,undefined);

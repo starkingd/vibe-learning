@@ -223,7 +223,24 @@ const runner = `<script>
         const d=document.getElementById('motion-dialog');
         if(!d?.open || !d.querySelector('.vm-grid')?.hidden)motionFail('基础版未隔离升级选项');
         d.querySelector('.vm-tabs button:last-child')?.click();
-        if(d.querySelectorAll('[data-skill]').length!==9 || !d.querySelector('[data-skill="auto"][aria-pressed="true"]'))motionFail('缺少自动选择或 Skill');
+        if(d.querySelectorAll('[data-skill]').length!==12 || !d.querySelector('[data-skill="auto"][aria-pressed="true"]'))motionFail('缺少自动选择或 Skill');
+        for(const id of ['trace','stack','flow']){
+          d.querySelector('[data-skill="'+id+'"]')?.click();
+          if(!d.querySelector('.vi svg'))motionFail('自研动画未生成 '+id);
+          const control=d.querySelector('.vi-toggle button:last-child');
+          control?.click();
+          if(!d.querySelector('.vi-toggle button.vi-on:last-child'))motionFail('动画无法切换 '+id);
+        }
+        if(M.available.includes('teardown')){
+          d.querySelector('[data-skill="teardown"]')?.click();
+          const frame=d.querySelector('.vm-screen iframe');
+          if(frame?.getAttribute('sandbox')!=='allow-scripts'||frame.getAttribute('src')!=='/motion/example/teardown')
+            motionFail('机械预览没有加载隔离的原版成品');
+          const zoom=d.querySelector('.vm-film-tools button:last-child');
+          zoom?.click();
+          if(!d.querySelector('.vm-film.is-expanded'))motionFail('不能放大作品');
+          zoom?.click();
+        }
         d.querySelector('[data-skill="paper"]')?.click();
         if(!d.querySelector('.vm-sheet svg')||d.querySelector('.vm-types')?.options.length!==29)motionFail('图表选项或预览不完整');
         d.querySelector('.vm-primary')?.click();

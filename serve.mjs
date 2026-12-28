@@ -9,6 +9,7 @@
 // 页面提问使用本机配置的 CLI。Codex 的按需源码读取由本服务校验每个学习项目的授权。
 import http from 'node:http';
 import { loadSkills, publicSkills, motionBrief } from './motion/skills.mjs';
+import {produce,sendScene} from './motion/studio.mjs';
 const animations=loadSkills();
 const animationData=publicSkills(animations);
 import { createReader } from './source-access.mjs';
@@ -40,6 +41,8 @@ const OLD_APPS = ['visual-learning'];
 const CODE_FILES = [
   'serve.mjs', 'render.mjs', 'config.mjs', 'platform.mjs', 'local-project.mjs', 'project-link.js', 'gpt-options.mjs', 'gpt-picker.js', 'source-access.mjs', 'source-access.js',
   'motion/skills.mjs','motion/catalog.json','motion/charts.json',
+  'motion/lessons/trace/SKILL.md','motion/lessons/stack/SKILL.md','motion/lessons/flow/SKILL.md',
+  'motion/package.mjs','motion/author.mjs','motion/compile.mjs','motion/studio.mjs','motion/build-worker.mjs',
   'adapters/index.mjs', 'adapters/common.mjs',
   'adapters/claude.mjs', 'adapters/agy.mjs',
   'adapters/codex.mjs', 'adapters/gemini.mjs', 'adapters/opencode.mjs',
@@ -194,7 +197,7 @@ async function handle(req, res) {
     try { id = decodeURIComponent(parts[1]); } catch { return json(res, 400, { error: 'path' }); }
     return html(res, homePage(id));
   }
-  if (req.method==='GET' && /^\/motion\/(?:(?:core|paper|picker|player|stage)\.js|motion\.css)$/.test(url.pathname)) {
+  if (req.method==='GET' && /^\/motion\/(?:(?:core|ink|lab|paper|picker|player|stage)\.js|(?:motion|ink)\.css)$/.test(url.pathname)) {
     res.writeHead(200,{'Content-Type':url.pathname.endsWith('.css')?'text/css; charset=utf-8':'text/javascript; charset=utf-8','Cache-Control':'no-store'});
     return res.end(fs.readFileSync(path.join(HERE,url.pathname.slice(1))));
   }
@@ -202,6 +205,7 @@ async function handle(req, res) {
     res.writeHead(200,{'Content-Type':'text/javascript; charset=utf-8','Cache-Control':'no-store'});
     return res.end(fs.readFileSync(path.join(HERE,url.pathname.slice(1))));
   }
+  if (req.method==='GET'&&parts.length===3&&parts[0]==='motion'&&parts[1]==='example') return sendScene(res,parts[2]);
   if (parts[0] === 'api') {
     if (req.method==='POST' && url.pathname==='/api/pick-folder') return json(res,200,await chooseDirectory());
     if (req.method==='POST' && url.pathname==='/api/connect') return connectProject(req,res);
@@ -214,6 +218,7 @@ async function handle(req, res) {
   const slug = parts[0];
   const dir = path.join(ROOT, slug);
   if (!SLUG.test(slug) || !fs.existsSync(path.join(dir, 'topic.json'))) return json(res, 404, { error: 'not_found' });
+  if (req.method==='GET'&&parts.length===5&&parts[1]==='api'&&parts[2]==='animation') return sendScene(res,parts[3],dir,parts[4]);
   if (parts.length === 1) {
     if (!url.pathname.endsWith('/')) {
       res.writeHead(302, { Location: '/' + slug + '/' + url.search });
@@ -635,6 +640,13 @@ async function ask(req, res, dir) {
 
   res.writeHead(200, { 'Content-Type': 'application/x-ndjson; charset=utf-8', 'Cache-Control': 'no-store' });
   const send = (o) => { if (!res.destroyed && !res.writableEnded) res.write(JSON.stringify(o) + '\n'); };
+  // Full scene authoring may run for minutes without emitting a text delta.
+  // Blank NDJSON lines keep the connection open without changing UI status.
+  if(animation){
+    const keepAlive=setInterval(()=>{if(!res.destroyed&&!res.writableEnded)res.write('\n')},20000);
+    keepAlive.unref();
+    res.once('close',()=>clearInterval(keepAlive));
+  }
   const state=codex && useTools ? settings(dir) : null;
   const roots=state?.mode==='project' ? candidates(dir).filter(p=>state.roots.includes(p)) : [];
   const grant=state && (state.mode==='full' || roots.length)
@@ -658,6 +670,27 @@ async function ask(req, res, dir) {
     grant?.close();
   }
   if (res.destroyed || res.writableEnded) return;
+  if(!r.error && animation && r.text){
+    const ctl=new AbortController();
+    const close=()=>ctl.abort();
+    res.once('close',close);
+    try{
+      const authorRuntime={...runtime,agentCfg:{...runtime.agentCfg,sourceMode:'project',sourceReader:null,readAnywhere:false}};
+      let checkpoint=r.text;
+      const text=await produce({text:r.text,mode:body.animation,skills:animations,dir,signal:ctl.signal,
+        question:typeof body.animationQuestion==='string'?body.animationQuestion.slice(0,5000):'',
+        status:status=>{send({status,checkpoint});checkpoint=undefined},
+        ask:async prompt=>{
+          const turn=runAgent({prompt,cwd:dir,runtime:authorRuntime,tools:'none'});
+          const stop=()=>turn.kill();
+          ctl.signal.addEventListener('abort',stop,{once:true});
+          try{return await turn.done}finally{ctl.signal.removeEventListener('abort',stop)}
+        }});
+      r={...r,text};
+    }catch(e){if(ctl.signal.aborted)return;throw e}
+    finally{res.off('close',close)}
+  }
+  if(res.destroyed||res.writableEnded)return;
   res.end(JSON.stringify(r.error ? { error: r.error, message: r.message, text: r.text } : { done: true, text: r.text, model: r.model }) + '\n');
 }
 
